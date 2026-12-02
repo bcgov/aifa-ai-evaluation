@@ -25,9 +25,10 @@ fields:
   # Step 3 – works and source
   - {id: access_road_status, step: step3-Technical-Information-Works, label: "access road construction status", type: select, options: ["fully constructed", "partly constructed", "proposed"]}
   - {id: source_name, step: step3-Add-Surface-Water-Source, label: "name of source", type: text}
-  - {id: source_width, step: step3-Add-Surface-Water-Source, label: "estimated width of source at diversion point", type: number, unit: null, typical: [0.1, 500]}
+  - {id: source_width, step: step3-Add-Surface-Water-Source, label: "estimated width of source at diversion point", type: number, unit: "metres", typical: [0.1, 500]}
+  - {id: source_depth, step: step3-Add-Surface-Water-Source, label: "estimated depth of source at diversion point", type: number, unit: "metres", typical: [0.1, 500]}
   - {id: joint_works, step: step3-Technical-Information-Joint-Works, label: "works are joint with another person's or group's works", type: yesno}
-  - {id: crown_area_flooded, step: step3-Technical-Information-Joint-Works, label: "total area of Crown land to be flooded", type: number, unit: null, typical: [0.01, 1000]}
+  - {id: crown_area_flooded, step: step3-Technical-Information-Joint-Works, label: "total area of Crown land to be flooded", type: number, unit: "hectares", typical: [0.01, 1000]}
   # Step 4
   - {id: pid, step: step4-Location-Land-Details, label: "PID", type: text, pii: true}
   - {id: land_ownership, step: step4-Location-Land-Details, label: "category of land ownership", type: select, options: ["private", "crown"]}

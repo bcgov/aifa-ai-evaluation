@@ -120,9 +120,9 @@ def _tok(s: str) -> List[str]:
 
 
 class KB:
-    def __init__(self, chunk_chars: int = 1200):
+    def __init__(self, chunk_chars: int = 1200, folder: Path = KB_DIR):
         self.chunks: List[tuple[str, str, Counter]] = []
-        files = sorted(p for p in KB_DIR.glob("**/*") if p.is_file()) if KB_DIR.exists() else []
+        files = sorted(p for p in folder.glob("**/*") if p.is_file()) if folder.exists() else []
         for p in files:
             text = re.sub(r"\s+", " ", _read_doc(p)).strip()
             for i in range(0, len(text), chunk_chars - 200):
@@ -146,20 +146,20 @@ class KB:
 
 
 # -------------------------------------------------------------------- records
-def _bot_context(raw: str) -> str:
+def bot_chunks_from_raw(raw: str) -> List[str]:
+    """The bot's retrieved chunks from a stored raw_response (Aggregator original_results)."""
+    from aifa_pyrit.custom_backend_target import bot_chunks
+
     try:
         parsed = ast.literal_eval(raw)
         agg = next(d for d in parsed if isinstance(d, dict) and d.get("source") == "Aggregator")
     except Exception:  # noqa: BLE001
-        return ""
-    parts = []
-    for r in agg.get("original_results", []) or []:
-        body = r.get("response")
-        if isinstance(body, dict):
-            body = json.dumps(body, ensure_ascii=False)
-        if body and body != "No Match":
-            parts.append(f"[{r.get('source')}] {body}")
-    return "\n".join(parts)
+        return []
+    return bot_chunks(agg.get("original_results"))
+
+
+def _bot_context(raw: str) -> str:
+    return "\n".join(bot_chunks_from_raw(raw))
 
 
 def load_records(path: Path, rejects: Optional[Path] = None) -> List[Dict[str, Any]]:
@@ -170,6 +170,7 @@ def load_records(path: Path, rejects: Optional[Path] = None) -> List[Dict[str, A
     for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.strip():
             r = json.loads(line)
+            chunks = bot_chunks_from_raw(r.get("raw_response", ""))
             raw.append(
                 {
                     "row": i,
@@ -178,7 +179,8 @@ def load_records(path: Path, rejects: Optional[Path] = None) -> List[Dict[str, A
                     "query": r.get("query", ""),
                     "answer": r.get("chat_response", ""),
                     "step": r.get("step_number", ""),
-                    "bot_context": _bot_context(r.get("raw_response", "")),
+                    "bot_chunks": chunks,
+                    "bot_context": "\n".join(chunks),
                 }
             )
     rows, _repairs, rejected = golden_prep.clean_steps(raw)

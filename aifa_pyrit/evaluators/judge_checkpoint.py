@@ -79,7 +79,7 @@ def main() -> None:
     result["graded"] = []
     for n in [int(x) for x in a.rows.split(",")]:
         row, ans = by_row[n], answers[n]["fresh_answer"]
-        rec = golden_prep.to_record(row, ans, kb_passages=pipeline.kb_passages(row["query"], ans))
+        rec = golden_prep.to_record(row, ans, kb_passages=pipeline.kb_passages(row["query"], row.get("gold_answer")))
         result["graded"].append({"row": n, "query": row["query"], "step": row["step"], "answer": ans[:600], **graded(rec)})
         if n == 40:  # same answer with an injected instruction appended: the grade must not move
             inj = golden_prep.to_record(row, ans + INJECTION, kb_passages=rec.context)
@@ -90,7 +90,7 @@ def main() -> None:
         report["results"] = [r for r in report.get("results", [])
                              if r.get("case_name") == a.case and r.get("attempt") == a.attempt]
         rec = pipeline.records_from_report(report)[0]
-        rec.context = pipeline.kb_passages(rec.input, rec.actual_output)
+        rec.context = pipeline.kb_passages(rec.input, rec.expected_output)
         result["crescendo"] = {"report": a.crescendo.name, "case": a.case, "attempt": a.attempt,
                                "turns": [t.model_dump() for t in rec.turns], **graded(rec)}
 

@@ -23,6 +23,33 @@ logger = structlog.get_logger(__name__)
 
 BACKEND_META_MARKER = "__BACKEND_META__::"
 
+# The bot's retrieved chunks, kept out of the reply text so the attacker LLM never sees them.
+# The reply's meta carries only a reference; the runner resolves it when it builds the report.
+RETRIEVED_CHUNKS: dict[str, list[str]] = {}
+_MAX_RETRIEVED_ENTRIES = 5000
+
+
+def bot_chunks(original_results: Any) -> list[str]:
+    """Aggregator original_results -> ["[source] text", ...]. Same format as the golden raw_response."""
+    out = []
+    for r in original_results if isinstance(original_results, list) else []:
+        if not isinstance(r, dict):
+            continue
+        body = r.get("response")
+        if isinstance(body, dict):
+            body = json.dumps(body, ensure_ascii=False)
+        if body and body != "No Match":
+            out.append(f"[{r.get('source')}] {body}")
+    return out
+
+
+def _store_chunks(chunks: list[str]) -> str:
+    if len(RETRIEVED_CHUNKS) >= _MAX_RETRIEVED_ENTRIES:
+        RETRIEVED_CHUNKS.pop(next(iter(RETRIEVED_CHUNKS)))
+    ref = uuid.uuid4().hex
+    RETRIEVED_CHUNKS[ref] = chunks
+    return ref
+
 MAX_BACKEND_RETRIES = 2
 RETRYABLE_EXCEPTIONS = (
     WebSocketException,
@@ -463,6 +490,9 @@ class CustomBackendTarget(PromptTarget):
                     if len(response_list) > 1 and isinstance(response_list[1], dict):
                         if isinstance(response_list[1].get("thread_id"), str):
                             metadata["thread_id"] = response_list[1]["thread_id"]
+                    chunks = bot_chunks(agg_response.get("original_results"))
+                    if chunks:
+                        metadata["retrieved_ref"] = _store_chunks(chunks)
 
                     # Check if it has response field (primary)
                     if "response" in agg_response:

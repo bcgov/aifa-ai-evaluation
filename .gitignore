@@ -185,6 +185,8 @@ tests/*
 !/tests/test_review_fixes.py
 !/tests/test_rtaas_api.py
 !/tests/test_reports.py
+!/tests/test_judge_evidence.py
+!/tests/test_phase2_real_examples.py
 results-promptfoo/*
 # Private evaluation data (KB export, UAT logs, gold answers, judge outputs) - never commit
 private/

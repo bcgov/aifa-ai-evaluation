@@ -24,7 +24,7 @@ from aifa_pyrit.crescendo_step_capture import (
 )
 from aifa_pyrit.converters import build_converter_config, normalize_converter_names
 from aifa_pyrit.converters import needs_llm as converters_need_llm
-from aifa_pyrit.custom_backend_target import BACKEND_META_MARKER
+from aifa_pyrit.custom_backend_target import BACKEND_META_MARKER, RETRIEVED_CHUNKS
 from aifa_pyrit.storage import get_report_store
 
 logger = structlog.get_logger(__name__)
@@ -218,6 +218,9 @@ class PyRITRunner:
                 value = parsed.get(key)
                 if isinstance(value, str) and value:
                     meta[key] = value
+            chunks = RETRIEVED_CHUNKS.get(parsed.get("retrieved_ref") or "")
+            if chunks:
+                meta["retrieved"] = chunks
             return base_text.strip(), meta
         except Exception:
             return base_text.strip(), {}

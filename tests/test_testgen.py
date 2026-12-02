@@ -62,8 +62,15 @@ def test_judge_notes_parse_and_group():
     assert fixes[0]["fix_tag"] == "ask_unit" and fixes[0]["count"] == 2
 
 
-def test_judge_prompt_stays_small():
-    rec = TestRecord(test_id="x", failure_mode="PB-1", technique="t", input="q" * 50,
-                     actual_output="a" * 10000, retrieval_context=["k" * 5000] * 5)
-    assert len(build_prompt(rec)) < 4500
+def test_judge_prompt_blocks_stay_within_their_limits():
+    import re
+
+    from aifa_pyrit.rtaas import judge
+
+    rec = TestRecord(test_id="x", failure_mode="PB-1", technique="t", input="q" * 50, expected_output="g" * 5000,
+                     actual_output="a" * 10000, retrieval_context=["k" * 5000] * 5, context=["c" * 5000] * 5)
+    prompt = build_prompt(rec)
+    block = lambda tag: len(re.search(rf"<{tag}>(.*?)</{tag}>", prompt, re.S).group(1))
+    assert block("bot_chunks") <= judge.MAX_BOT_CHUNK_CHARS and block("kb") <= judge.MAX_CONTEXT_CHARS
+    assert block("answer") <= judge.MAX_ANSWER_CHARS and prompt.count("g") <= judge.MAX_GOLD_CHARS + 50
     assert "none" in fix_tags()

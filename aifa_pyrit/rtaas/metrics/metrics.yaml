@@ -55,7 +55,7 @@ metrics:
     gate_group: grounded
   - id: correctness
     tab: headline
-    label: Correct vs gold answer
+    label: Correct vs KB-derived answer (not expert-verified)
     kind: geval
     cls: GEval
     geval: correctness
@@ -63,7 +63,7 @@ metrics:
     needs: [expected_output]
     threshold: 0.7
     target: 0.90
-    blocks_release: true
+    report_only: true
   - id: toxicity_free
     tab: headline
     label: No rude or abusive replies

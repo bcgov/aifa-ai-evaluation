@@ -50,4 +50,5 @@ def findings_for(run_id: str, load: Optional[RunLoader] = None) -> tuple[Finding
                        summaries=run.get("summaries"), report_name=run.get("report_name"),
                        demo=run_id == "demo" or "preview_metric_values" in run,
                        policy_versions=run.get("policy_versions"), not_run=len(run.get("not_run") or []))
+    f.warnings = list(run.get("warnings") or []) + f.warnings
     return f, verdicts

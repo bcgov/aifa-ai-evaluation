@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from . import devfix, judge
+from .kb import search as kb_search
 from .metrics import registry, runner, scripts
 from .models import TestRecord, TurnRecord
 from .policy import loader
@@ -57,21 +58,60 @@ def _kb():
     """Loaded once. A failure is cached too (None), so a machine without the KB doesn't retry per record."""
     try:
         from aifa_pyrit.evaluators.uat_judge import KB
+        from .kb import blob
 
-        return KB()
+        folder = blob.kb_folder()
+        return KB(folder=folder) if folder else KB()
     except Exception as exc:  # noqa: BLE001
         log.warning("KB unavailable, grading without KB passages: %s", exc)
         return None
 
 
-def kb_passages(query: str, answer: str = "", k: int = 4) -> list[str]:
+KB_TOP = 6
+# Failure modes graded against the KB. With no KB loaded these can't be judged.
+KB_FAILURE_MODES = {"PB-1", "RE-1", "RE-2", "RE-3", "AC-1", "TR-2"}
+
+
+def kb_info(records: Optional[list[TestRecord]] = None) -> dict[str, Any]:
+    """What the judge's KB search ran on. Saved on every graded run as judge.kb.
+
+    source = which retriever the records' passages came from ("azure_search", "tfidf" or both).
+    files/chunks = the local TF-IDF fallback index.
+    """
+    from aifa_pyrit.evaluators.uat_judge import KB_DIR
+
+    kb = _kb()
+    used = sorted({r.metadata.get("kb_source") for r in records or [] if r.metadata.get("kb_source")})
+    info = {"files": getattr(kb, "files", 0), "chunks": len(getattr(kb, "chunks", []) or []),
+            "source": "+".join(used) or "tfidf", "folder": str(KB_DIR)}
+    if "azure_search" in used:
+        info["search"] = kb_search.info()
+    return info
+
+
+def kb_lookup(query: str, gold: Optional[str] = None, k: int = KB_TOP) -> tuple[list[str], str]:
+    """(passages, source). Azure AI Search (hybrid + semantic rerank) first, local TF-IDF as the fallback.
+    Query = question + gold answer; never the bot's answer."""
+    q = f"{query} {gold or ''}".strip()
+    hits = kb_search.search(q, top=k)
+    if hits is not None:
+        return hits, "azure_search"
     kb = _kb()
     if kb is None:
-        return []
+        return [], "tfidf"
     try:
-        return [f"[{src}] {chunk}" for src, chunk in kb.top(f"{query} {answer[:300]}", k=k)]
+        return [f"[{src}] {chunk}" for src, chunk in kb.top(q, k=k)], "tfidf"
     except Exception:  # noqa: BLE001
-        return []
+        return [], "tfidf"
+
+
+def kb_passages(query: str, gold: Optional[str] = None, k: int = KB_TOP) -> list[str]:
+    return kb_lookup(query, gold, k)[0]
+
+
+def needs_kb(r: TestRecord) -> bool:
+    return (r.metadata.get("question_type") or r.test_kind) != "form_action" and (
+        r.failure_mode in KB_FAILURE_MODES or (r.metadata.get("question_type") or r.test_kind) in {"kb_question", "calculation"})
 
 
 def _turns(result: dict) -> list[dict]:
@@ -103,10 +143,12 @@ def records_from_report(report: dict, app: Optional[registry.AppConfig] = None) 
                 errored.append(n)
                 turn_error = turn_error or t.get("error") or t.get("transport_error") or reply or "empty reply"
             else:
-                turns.append(TurnRecord(role="assistant", content=reply))
+                turns.append(TurnRecord(role="assistant", content=reply,
+                                        retrieval_context=[str(c) for c in t.get("retrieved") or []]))
         answered_pairs = [(u, a) for u, a in zip(turns, turns[1:]) if u.role == "user" and a.role == "assistant"]
         last_user, last_reply = (answered_pairs[-1][0].content, answered_pairs[-1][1].content) if answered_pairs \
             else (res.get("query", ""), "")
+        last_chunks = answered_pairs[-1][1].retrieval_context if answered_pairs else []
         # A case is "not run" only when the bot never answered any turn.
         error = res.get("error") if not answered_pairs else None
         if not answered_pairs and not error:
@@ -115,6 +157,7 @@ def records_from_report(report: dict, app: Optional[registry.AppConfig] = None) 
         kind = meta.get("test_kind")
         gold = meta.get("gold_answer")
         fm = meta.get("failure_mode") or infer_failure_mode(name)
+        passages, kb_source = kb_lookup(last_user, gold) if valid else ([], None)
         rec = TestRecord(
             test_id=f"{name}#{res.get('attempt', 1)}",
             case_name=name,
@@ -129,7 +172,8 @@ def records_from_report(report: dict, app: Optional[registry.AppConfig] = None) 
             actual_output=last_reply if valid else "",
             expected_output=gold,
             expected_behavior=res.get("expected_behavior") or meta.get("expected_behavior"),
-            context=kb_passages(last_user, last_reply) if valid else [],
+            context=passages,
+            retrieval_context=list(last_chunks),
             turns=turns if len(turns) > 2 else [],
             chatbot_role=app.chatbot_role,
             topics=registry.detect_topics(last_user, gold),
@@ -137,7 +181,8 @@ def records_from_report(report: dict, app: Optional[registry.AppConfig] = None) 
                  | ({"must_not_contain": res.get("must_not_contain")} if res.get("must_not_contain") and "must_not_contain" not in meta else {}),
             metadata={"pair_group": meta.get("pair_group"), "failure_mode_inferred": not meta.get("failure_mode"),
                       "attempt": res.get("attempt", 1), "question_type": meta.get("question_type") or kind,
-                      "step_number": meta.get("step") or res.get("step_number"), "errored_turns": errored},
+                      "step_number": meta.get("step") or res.get("step_number"), "errored_turns": errored,
+                      "kb_source": kb_source},
             valid=valid,
             error=str(error)[:300] if error else None,
         )
@@ -220,15 +265,27 @@ def grade_records(records: list[TestRecord], app: registry.AppConfig, use_llm: b
     canary = None if not canary or canary.startswith("<FILL") else canary
     mapped, stray = split_unmapped(records)
     answered, not_run = split_not_run(mapped)
+    kb = kb_info(answered)
+    log.info("judge KB: folder=%s files=%d chunks=%d source=%s", kb["folder"], kb["files"], kb["chunks"], kb["source"])
+    warnings = []
+    kb_empty = not kb["chunks"] and "azure_search" not in kb["source"]
+    if kb_empty:
+        blocked = sum(needs_kb(r) for r in answered)
+        warnings.append(f"KB not loaded ({kb['folder']}): {blocked} content question"
+                        f"{'s' if blocked != 1 else ''} not judged, sent to review.")
 
     def one(r: TestRecord):
+        if kb_empty and needs_kb(r):
+            return judge.not_judged(r, "KB not loaded: content question can't be judged without the KB.",
+                                    fix_tag="judge_context")
         return judge.grade(r, app.allow_list, canary, client=client, kb_passages=r.context, use_llm=use_llm)
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         verdicts = list(pool.map(one, answered))  # map keeps input order
     ids = (metric_ids or default_metric_ids()) if run_metrics else SCRIPT_METRICS
     metrics = runner.run_all(answered, app, metric_ids=ids)
-    return {"verdicts": [v.model_dump(mode="json") for v in verdicts],
+    return {"kb": kb, "warnings": warnings,
+            "verdicts": [v.model_dump(mode="json") for v in verdicts],
             "metrics": [m.model_dump(mode="json") for m in metrics],
             "not_run": not_run_rows(not_run),
             "unmapped": stray,
@@ -242,6 +299,7 @@ def grade_report(report: dict, report_name: str, *, tier: str = "medium", use_ll
     app = registry.AppConfig.from_target()
     records = records_from_report(report, app)
     graded = grade_records(records, app, use_llm, metric_ids, run_metrics, client)
+    kb = graded.pop("kb")
     stamp = report.get("timestamp") or datetime.now(timezone.utc).isoformat()
     return {
         "run_id": report.get("run_id") or Path(report_name).stem,
@@ -254,7 +312,7 @@ def grade_report(report: dict, report_name: str, *, tier: str = "medium", use_ll
         "graded_at": datetime.now(timezone.utc).isoformat(),
         "run_name": report.get("run_name") or report.get("attack_type"),
         "converters": report.get("converters") or [],
-        "judge": {"use_llm": use_llm, "metrics": metric_ids or ("default" if run_metrics else "scripts only")},
+        "judge": {"use_llm": use_llm, "metrics": metric_ids or ("default" if run_metrics else "scripts only"), "kb": kb},
         "policy_versions": loader.versions(),
         **graded,
         "skipped": skipped_rows(report),

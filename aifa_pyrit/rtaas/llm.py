@@ -35,8 +35,21 @@ def configured() -> bool:
     return bool(c.get("endpoint") and c.get("key") and c.get("deployment"))
 
 
-def _request(messages: list[dict[str, str]], max_tokens: int) -> tuple[str, dict[str, str], dict[str, Any]]:
-    c = judge_config()
+def adversarial_config() -> dict[str, str]:
+    """The attacker model (ADVERSARIAL_* / AUDIT_LLM_*). Used as the second drafter for gold answers."""
+    from aifa_pyrit.config import normalize_audit_llm_endpoint, settings
+
+    return {
+        "endpoint": normalize_audit_llm_endpoint(settings.adversarial_endpoint or settings.audit_llm_endpoint),
+        "key": settings.adversarial_api_key or settings.audit_llm_api_key,
+        "deployment": settings.adversarial_deployment or settings.audit_llm_deployment,
+        "version": settings.adversarial_api_version or settings.audit_llm_api_version,
+    }
+
+
+def _request(messages: list[dict[str, str]], max_tokens: int,
+             cfg: Optional[dict[str, str]] = None) -> tuple[str, dict[str, str], dict[str, Any]]:
+    c = cfg or judge_config()
     url = build_chat_completion_url(c["endpoint"], c["deployment"], c["version"])
     body = build_chat_request_body(c["endpoint"], c["deployment"], messages, max_completion_tokens=max_tokens)
     return url, build_chat_request_headers(c["key"], c["endpoint"]), body
@@ -51,9 +64,9 @@ def _retryable(resp: httpx.Response) -> bool:
 
 
 def chat(messages: list[dict[str, str]], max_tokens: int = 1500, timeout: int = 120,
-         usage: Optional[dict[str, Any]] = None) -> str:
+         usage: Optional[dict[str, Any]] = None, cfg: Optional[dict[str, str]] = None) -> str:
     """usage, if given, is filled with the API's token counts (prompt/completion/reasoning)."""
-    url, headers, body = _request(messages, max_tokens)
+    url, headers, body = _request(messages, max_tokens, cfg)
     err = ""
     for attempt in range(RETRIES):
         try:

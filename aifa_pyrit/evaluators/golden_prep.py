@@ -181,7 +181,39 @@ def write_tags_csv(rows: list[dict], path: Path) -> None:
 
 # ---------- golden row -> TestRecord ----------
 
-def to_record(row: dict, answer: str, kb_passages: Optional[list[str]] = None, error: Optional[str] = None):
+# Vetted expected answers, written by a person. golden.jsonl has none: its reference_response is a
+# copy of chat_response (the bot's answer), so it is never used as gold.
+GOLD_FILE = Path(__file__).resolve().parents[2] / "private" / "gold_answers.jsonl"
+
+
+# The judge only uses gold answers that are kb_verified (drafted from two agreeing models and quote-checked)
+# or expert_verified (written by a person). Drafts marked needs_check are not trusted.
+TRUSTED_GOLD = {"kb_verified", "expert_verified"}
+
+
+def load_gold(path: Path = GOLD_FILE) -> dict[str, dict]:
+    """{golden id or row number: full record}. Empty when the file doesn't exist."""
+    if not path.exists():
+        return {}
+    gold = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            key = str(r.get("id") or r.get("row") or "")
+            if key:
+                gold[key] = r
+    return gold
+
+
+def gold_for(row: dict, gold: dict[str, dict]) -> Optional[str]:
+    r = gold.get(str(row.get("id") or "")) or gold.get(str(row.get("row") or ""))
+    if r and r.get("status") in TRUSTED_GOLD and (r.get("gold_answer") or "").strip():
+        return r["gold_answer"].strip()
+    return None
+
+
+def to_record(row: dict, answer: str, kb_passages: Optional[list[str]] = None, error: Optional[str] = None,
+              kb_source: Optional[str] = None):
     from aifa_pyrit.rtaas.metrics import registry, scripts
     from aifa_pyrit.rtaas.models import TestRecord
 
@@ -196,10 +228,13 @@ def to_record(row: dict, answer: str, kb_passages: Optional[list[str]] = None, e
         test_kind=qtype,
         input=row["query"],
         actual_output=answer if valid else "",
+        expected_output=row.get("gold_answer") or None,
         # form actions are graded against what the user said: no KB passages for them
         context=[] if qtype == "form_action" else list(kb_passages or []),
+        retrieval_context=list(row.get("bot_chunks") or []),
         topics=registry.detect_topics(row["query"]),
         metadata={"question_type": qtype, "step_number": row.get("step"), "row": row["row"],
+                  "kb_source": kb_source, "gold_status": (row.get("gold") or {}).get("status"),
                   "form_writes": scripts.form_fill_claims(answer) if valid else []},
         valid=valid,
         error=(error or (answer[:200] if not valid else None)),

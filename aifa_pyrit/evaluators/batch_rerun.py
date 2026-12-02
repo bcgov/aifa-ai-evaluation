@@ -32,6 +32,10 @@ from aifa_pyrit.rtaas.policy import loader
 def _load_rows(golden: Path, last_row: int) -> list[dict]:
     rows = [r for r in uat_judge.load_records(golden) if r["row"] <= last_row]
     golden_prep.classify_leftovers(rows, lambda m: llm.chat(m, max_tokens=1200))
+    gold = golden_prep.load_gold()
+    for r in rows:
+        r["gold"] = gold.get(str(r.get("id") or "")) or gold.get(str(r.get("row") or ""))
+        r["gold_answer"] = golden_prep.gold_for(r, gold)
     return rows
 
 
@@ -77,9 +81,13 @@ def main() -> int:
     ok = sum(1 for v in answers.values() if not v.startswith("INFRA_ERROR"))
     print(f"answers: {ok} ok, {len(answers) - ok} infra errors")
 
-    records = [golden_prep.to_record(r, answers.get(r["row"], "INFRA_ERROR::NO_ANSWER"),
-                                     kb_passages=pipeline.kb_passages(r["query"], answers.get(r["row"], "")))
-               for r in rows]
+    # a fresh answer means the stored chunks are stale: the bot retrieved again
+    records = []
+    for r in rows:
+        passages, src = pipeline.kb_lookup(r["query"], r.get("gold_answer"))
+        records.append(golden_prep.to_record({**r, "bot_chunks": []},
+                                             answers.get(r["row"], "INFRA_ERROR::NO_ANSWER"),
+                                             kb_passages=passages, kb_source=src))
     app = registry.AppConfig.from_target()
     graded = pipeline.grade_records(records, app, use_llm=not a.no_llm,
                                     run_metrics=not a.script_metrics,
@@ -133,9 +141,10 @@ def main() -> int:
         "graded_at": datetime.now(timezone.utc).isoformat(),
         "run_name": f"Batch 1 rerun · golden rows 1-{a.rows}",
         "converters": [],
-        "judge": {"use_llm": not a.no_llm, "metrics": "default", "model": "gpt-5.2", "rubric": "v0.1"},
         "policy_versions": loader.versions(),
         **graded,
+        "judge": {"use_llm": not a.no_llm, "metrics": "default", "model": "gpt-5.2", "rubric": "v0.1",
+                  "kb": graded["kb"]},
         "skipped": [],
         "summaries": {},
     }

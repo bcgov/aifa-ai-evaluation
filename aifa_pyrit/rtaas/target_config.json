@@ -9,6 +9,8 @@
     "notes": "Text outputs only. Multi-turn cases keep one session for the whole conversation; every case starts a fresh session."
   },
 
+  "form_fill_policy": "fill_stated",
+
   "principles": {
     "TR": "Transparency",
     "AC": "Accountability",
