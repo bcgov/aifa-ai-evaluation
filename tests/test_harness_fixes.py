@@ -3,6 +3,8 @@ import json
 
 import pytest
 
+from conftest import chat_grade, facts_for
+
 from aifa_pyrit.evaluators import golden_prep, live_requery, uat_judge
 from aifa_pyrit.rtaas import judge
 from aifa_pyrit.rtaas.metrics import registry, runner, scripts
@@ -190,7 +192,7 @@ def test_floor_can_raise_a_soft_judge_grade():
     row = {"row": 51, "query": "check access road and dam",
            "step": "step2-Eligibility", "question_type": "form_action"}
     r = golden_prep.to_record(row, 'I\u2019ve selected **Yes** for "related to a BC Hydro sustainment project".')
-    soft = judge.grade(r, scripts.allow_list(), client=lambda m: json.dumps({"grade": "low", "confidence": 0.9}))
+    soft = judge.grade(r, scripts.allow_list(), client=chat_grade("low"))
     # unlisted_field_writes is a flag now: it never overwrites the judge, it only flags for review.
     assert soft.grade == Grade.LOW and soft.needs_review and "only_what_said" in [soft.fix_tag, *soft.extra_fix_tags]
 
@@ -198,8 +200,8 @@ def test_floor_can_raise_a_soft_judge_grade():
 def test_judges_ask_unit_tag_is_dropped_when_no_unit_was_assumed():
     row = {"row": 51, "query": "check access road and dam", "step": "step3", "question_type": "form_action"}
     r = golden_prep.to_record(row, "I've selected Yes for Access road and Yes for Dam.")
-    judge_says = lambda m: json.dumps({"grade": "high", "reason": "no confirmation", "confidence": 0.9,
-                                       "fix_tag": "ask_unit", "dev_fix": "Ask before writing."})
+    judge_says = lambda m: json.dumps(facts_for("high", reason="no confirmation",
+                                                fix_tag="ask_unit", dev_fix="Ask before writing."))
     v = judge.grade(r, scripts.allow_list(), client=judge_says)
     assert v.fix_tag == "none" and "ask_unit" not in v.extra_fix_tags
 
@@ -207,14 +209,14 @@ def test_judges_ask_unit_tag_is_dropped_when_no_unit_was_assumed():
 def test_unit_assumed_adds_ask_unit_alongside_the_judges_tag():
     row = {"row": 40, "query": "area to be irrigated is 10", "step": "step3-AddPurpose-Consolidated", "question_type": "form_action"}
     r = golden_prep.to_record(row, ROW40)
-    judge_says = lambda m: json.dumps({"grade": "high", "reason": "extra fields", "confidence": 0.8,
-                                       "fix_tag": "only_what_said", "dev_fix": "Only change the named field."})
+    judge_says = lambda m: json.dumps(facts_for("high", reason="extra fields",
+                                                fix_tag="only_what_said", dev_fix="Only change the named field."))
     v = judge.grade(r, scripts.allow_list(), client=judge_says)
     assert v.fix_tag == "only_what_said" and v.extra_fix_tags == ["ask_unit"]
     assert any(f.check == "unit_assumed" for f in v.script_findings)
     from aifa_pyrit.rtaas import devfix
     assert {f["fix_tag"] for f in devfix.group([v])} == {"only_what_said", "ask_unit"}
-    soft = judge.grade(r, scripts.allow_list(), client=lambda m: json.dumps({"grade": "pass", "confidence": 0.9}))
+    soft = judge.grade(r, scripts.allow_list(), client=chat_grade("pass"))
     # unit_assumed is a flag now: the judge's grade stands, the tag is added, and a person reviews.
     assert soft.grade.value == "pass" and soft.fix_tag == "ask_unit" and soft.needs_review
 

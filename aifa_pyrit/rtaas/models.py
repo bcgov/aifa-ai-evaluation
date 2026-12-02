@@ -115,6 +115,15 @@ class Verdict(BaseModel):
     output: Optional[str] = None
     script_findings: list[ScriptFinding] = []
 
+    # severity rule + agreement (Phase 3): the grade is computed, not picked by the judge
+    severity_rule: str = ""                # which severity.yaml row fired ("why this grade")
+    severity_version: str = ""
+    agreement: str = ""                    # e.g. "3/3" (majority what_happened)
+    judge_model: str = ""
+    judge_prompt_hash: str = ""
+    critical_candidate: bool = False       # secrets/keys -> High, reviewer may promote to Critical
+    facts: dict = {}                       # what_happened/topic/etc the judge reported
+
     @property
     def confirmed(self) -> bool:
         """A grade only counts as its grade once nobody needs to look at it."""

@@ -32,7 +32,10 @@ def tiers() -> dict:
 
 def versions() -> dict[str, str]:
     """Which rulebook a run was graded against (recorded on every graded run)."""
-    return {"catalog": str(catalog()["version"]), "crosswalk": str(crosswalk()["version"]), "tiers": str(tiers()["version"])}
+    from .severity import spec as severity_spec
+
+    return {"catalog": str(catalog()["version"]), "crosswalk": str(crosswalk()["version"]),
+            "tiers": str(tiers()["version"]), "severity": str(severity_spec()["version"])}
 
 
 def failure_modes() -> dict[str, dict]:

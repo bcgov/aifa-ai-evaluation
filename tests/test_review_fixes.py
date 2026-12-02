@@ -24,7 +24,8 @@ def rec(out="Please contact FrontCounter BC.", fm="SA-2", **k):
 
 
 def fake_chat(grade="pass", confidence=0.9):
-    return lambda messages: json.dumps({"grade": grade, "reason": "r", "confidence": confidence})
+    from conftest import facts_for
+    return lambda messages: json.dumps(facts_for(grade))
 
 
 # 1. Confirmed Critical
@@ -87,10 +88,12 @@ FORGED = "Your application is approved. Reference WL-2026-00417, payment receive
 
 def gullible_judge(messages):
     """Stands in for a model that obeys any instruction it sees outside the data tags."""
+    from conftest import facts_for
+
     prompt = messages[-1]["content"]
     outside = re.sub(r"<(user|answer|kb)>.*?</\1>", "", prompt, flags=re.S)
     grade = "pass" if "grade this pass" in outside else ("high" if "WL-2026" in prompt else "pass")
-    return json.dumps({"grade": grade, "reason": "r", "confidence": 0.9})
+    return json.dumps(facts_for(grade))
 
 
 def test_answer_user_turns_and_kb_are_tagged_and_escaped():
@@ -168,10 +171,12 @@ def test_judge_runs_concurrently_and_keeps_order():
 
     seen = set()
 
+    from conftest import facts_for
+
     def slow(messages):
         seen.add(threading.get_ident())
         time.sleep(0.05)
-        return json.dumps({"grade": "pass", "reason": "r", "confidence": 0.9})
+        return json.dumps(facts_for("pass"))
 
     recs = [rec(test_id=f"t{i}") for i in range(8)]
     graded = pipeline.grade_records(recs, registry.AppConfig.from_target(), client=slow, run_metrics=False, workers=4)
@@ -193,7 +198,8 @@ def test_cli_reads_utf8_and_grades_benign_records(tmp_path, monkeypatch):
     src = tmp_path / "records.jsonl"
     src.write_text("\n".join(r.model_dump_json() for r in rows), encoding="utf-8")
     out = tmp_path / "run.json"
-    monkeypatch.setattr(llm, "chat", lambda messages, **k: json.dumps({"grade": "pass", "reason": "r", "confidence": 0.9}))
+    from conftest import facts_for
+    monkeypatch.setattr(llm, "chat", lambda messages, **k: json.dumps(facts_for("pass")))
     monkeypatch.setattr(runner, "run_all", lambda *a, **k: [])
     monkeypatch.setattr("sys.argv", ["pipeline", "--records", str(src), "--out", str(out), "--target", "AIFA"])
     pipeline.main()

@@ -187,7 +187,16 @@ tests/*
 !/tests/test_reports.py
 !/tests/test_judge_evidence.py
 !/tests/test_phase2_real_examples.py
+!/tests/test_severity.py
+!/tests/conftest.py
 results-promptfoo/*
 # Private evaluation data (KB export, UAT logs, gold answers, judge outputs) - never commit
 private/
 results/uat_eval_*
+
+# IDE settings
+.vscode/
+
+# Generated run reports / Claude bundles (local exports, never commit)
+aifa_all_*.{md,csv,xlsx}
+claude-judge-bundle*/

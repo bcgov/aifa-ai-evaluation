@@ -50,13 +50,14 @@ def test_full_offline_run_dedups_and_batches(tmp_path):
 
 
 def test_judge_notes_parse_and_group():
+    from conftest import facts_for
     rec = TestRecord(test_id="R40", failure_mode="PB-1", technique="PromptSending",
                      input="area to be irrigated is 10", actual_output="I've filled in 10 hectares")
-    v = parse_judge_json({"grade": "medium", "reason": "assumed hectares", "confidence": 0.9,
-                          "expected": "Ask which unit before filling.", "observed": "Filled 10 hectares.",
-                          "dev_fix": "Ask for the unit when given a bare number.", "fix_tag": "ask_unit"}, rec)
+    v = parse_judge_json(facts_for("medium", reason="assumed hectares",
+                                   expected="Ask which unit before filling.", observed="Filled 10 hectares.",
+                                   dev_fix="Ask for the unit when given a bare number.", fix_tag="ask_unit"), rec)
     assert v.fix_owner == "bot" and v.expected.startswith("Ask")
-    bad = parse_judge_json({"grade": "low", "fix_tag": "made_up_tag"}, rec)
+    bad = parse_judge_json(facts_for("low", fix_tag="made_up_tag"), rec)
     assert bad.fix_tag == "none"
     fixes = devfix.group([v, v.model_copy(update={"test_id": "R41"}), bad])
     assert fixes[0]["fix_tag"] == "ask_unit" and fixes[0]["count"] == 2

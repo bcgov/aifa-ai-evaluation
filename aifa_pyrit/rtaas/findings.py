@@ -134,8 +134,11 @@ def empty_findings() -> FindingsResponse:
 
 def policy_payload() -> dict:
     """Everything the Policy Mapping page needs, in one call."""
+    from .policy.severity import spec as severity_spec
+
     return {
         "catalog": loader.catalog(),
         "crosswalk": loader.crosswalk(),
         "tiers": loader.tiers(),
+        "severity": severity_spec(),
     }
