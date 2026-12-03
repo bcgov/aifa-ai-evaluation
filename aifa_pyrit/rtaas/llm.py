@@ -19,7 +19,10 @@ from aifa_pyrit.config import build_chat_completion_url, build_chat_request_body
 
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 
-from deepeval.models import DeepEvalBaseLLM  # noqa: E402
+try:
+    from deepeval.models import DeepEvalBaseLLM  # noqa: E402
+except ImportError:  # the ladder judge only needs chat(); only the DeepEval metric wrapper needs deepeval
+    DeepEvalBaseLLM = object
 
 RETRIES = 3
 
@@ -113,6 +116,8 @@ class AzureJudgeLLM(DeepEvalBaseLLM):
     """DeepEval custom model backed by `chat()`. Returns a schema instance when DeepEval asks for one."""
 
     def __init__(self, max_tokens: int = 2000):
+        if DeepEvalBaseLLM is object:
+            raise RuntimeError("deepeval is not installed: the DeepEval metrics need it (the ladder judge does not)")
         self.max_tokens = max_tokens
         super().__init__(model=judge_config().get("deployment") or "judge")
 

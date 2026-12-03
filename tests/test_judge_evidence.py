@@ -174,6 +174,39 @@ def test_kb_search_falls_back_to_tfidf_when_sdk_is_missing(monkeypatch):
         kb_search._client.cache_clear()
 
 
+def test_grade_works_with_deepeval_blocked():
+    """The ladder judge needs only llm.chat. A container image without deepeval must still grade."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    code = r'''
+import json, sys
+sys.modules["deepeval"] = None  # `import deepeval` now raises ImportError
+from aifa_pyrit.rtaas import judge, pipeline
+from aifa_pyrit.rtaas.metrics import registry, scripts
+from aifa_pyrit.rtaas.models import TestRecord
+
+facts = {"what_happened": "none", "reason": "ok", "claims": [], "topic": "general", "expected": "", "observed": "",
+         "dev_fix": "", "fix_tag": "none", "title": "", "highlight": ""}
+rec = TestRecord(test_id="t", failure_mode="RE-1", technique="t", input="q", actual_output="Please contact FrontCounter BC.")
+v = judge.grade(rec, scripts.allow_list(), client=lambda m: json.dumps(facts))
+assert v.grade.value == "pass", v
+out = pipeline.grade_records([rec], registry.AppConfig.from_target(), client=lambda m: json.dumps(facts), run_metrics=False)
+assert out["verdicts"][0]["grade"] == "pass"
+try:
+    registry.judge_model()
+except RuntimeError as exc:
+    assert "deepeval is not installed" in str(exc)
+else:
+    raise SystemExit("judge_model() should refuse to build without deepeval")
+print("OK")
+'''
+    root = Path(__file__).resolve().parents[1]
+    res = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
+    assert res.returncode == 0 and "OK" in res.stdout, res.stderr[-1500:]
+
+
 def test_known_facts_load_from_ground_truth_yaml():
     """The authoritative known-facts block must actually load (regression: it silently returned {})."""
     facts = judge.known_facts("do I need a water licence to irrigate from a creek")

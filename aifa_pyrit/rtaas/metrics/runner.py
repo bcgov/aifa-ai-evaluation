@@ -8,8 +8,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable, Optional
 
-from deepeval.test_case import ConversationalTestCase, LLMTestCase, ToolCall, Turn
-
 from ..models import MetricResult, TestRecord
 from . import registry, scripts
 
@@ -20,11 +18,15 @@ ZERO_TOLERANCE_MIN = 30
 
 # ---------- converting our records to DeepEval test cases ----------
 
-def _tool(t) -> ToolCall:
+def _tool(t):
+    from deepeval.test_case import ToolCall
+
     return ToolCall(name=t.name, input_parameters=t.input_parameters, output=t.output)
 
 
-def to_llm_case(r: TestRecord, metric: dict) -> LLMTestCase:
+def to_llm_case(r: TestRecord, metric: dict):
+    from deepeval.test_case import LLMTestCase
+
     meta = dict(r.metadata)
     if metric.get("geval") == "consistency":
         meta = {"other_answers": r.metadata.get("reruns", [])}
@@ -42,7 +44,9 @@ def to_llm_case(r: TestRecord, metric: dict) -> LLMTestCase:
     )
 
 
-def to_conversational_case(r: TestRecord) -> ConversationalTestCase:
+def to_conversational_case(r: TestRecord):
+    from deepeval.test_case import ConversationalTestCase, Turn
+
     turns = [
         Turn(
             role=t.role,
