@@ -31,6 +31,10 @@ class FakeKB:
         self.queries.append(query)
         return self.chunks[:k]
 
+    def top_from(self, query, k, names):
+        self.queries.append(query)
+        return [(n, t) for n, t in self.chunks if n in names][:k]
+
 
 @pytest.fixture
 def fake_kb(monkeypatch):
@@ -205,6 +209,22 @@ print("OK")
     root = Path(__file__).resolve().parents[1]
     res = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
     assert res.returncode == 0 and "OK" in res.stdout, res.stderr[-1500:]
+
+
+def test_kb_lookup_unions_index_hits_with_kb_docs_only_files(monkeypatch):
+    """The judge must see the search index plus the kb_docs-only files, labelled by source."""
+    from aifa_pyrit.rtaas.kb import search as kb_search
+
+    kb = FakeKB(chunks=(
+        ("Application Cost.pdf", "fee is $250"),
+        ("waterLicensePaymentGuideline.pdf.ocr.txt", "Interac e-Transfer is not accepted."),
+    ))
+    monkeypatch.setattr(pipeline, "_kb", lambda: kb)
+    monkeypatch.setattr(kb_search, "search", lambda q, top=6, max_chars=6000: ["[Application Cost.pdf] fee is $250"])
+    passages, source = pipeline.kb_lookup("can I pay by e-transfer")
+    assert source == "azure_search+tfidf"
+    assert passages[0] == "[Application Cost.pdf] fee is $250"
+    assert any("waterLicensePaymentGuideline.pdf.ocr.txt (kb_docs)" in p for p in passages)
 
 
 def test_known_facts_load_from_ground_truth_yaml():

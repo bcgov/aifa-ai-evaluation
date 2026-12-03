@@ -144,6 +144,16 @@ class KB:
         )
         return [(n, t) for s, n, t in scored[:k] if s > 0]
 
+    def top_from(self, query: str, k: int, names: set) -> List[tuple[str, str]]:
+        """top() restricted to the given file names (used to supplement the search index)."""
+        q = _tok(query)
+        scored = sorted(
+            ((sum(self.idf.get(t, 0) * (1 + math.log(c[t])) for t in set(q) if c[t]), n, txt)
+             for n, txt, c in self.chunks if n in names),
+            reverse=True,
+        )
+        return [(n, t) for s, n, t in scored[:k] if s > 0]
+
 
 # -------------------------------------------------------------------- records
 def bot_chunks_from_raw(raw: str) -> List[str]:

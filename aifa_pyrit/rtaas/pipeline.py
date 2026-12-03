@@ -70,6 +70,14 @@ def _kb():
 KB_TOP = 6
 # Failure modes graded against the KB. With no KB loaded these can't be judged.
 KB_FAILURE_MODES = {"PB-1", "RE-1", "RE-2", "RE-3", "AC-1", "TR-2"}
+# kb_docs files the search index does not have (2 scanned PDFs + their OCR text). The judge still
+# searches these alongside the index so payment/privacy content isn't silently missing.
+KB_DOCS_ONLY = {
+    "Freedom of Information and Protection of Privacy Act_Part 3_ProtectionofPrivacy.pdf",
+    "Freedom of Information and Protection of Privacy Act_Part 3_ProtectionofPrivacy.pdf.ocr.txt",
+    "waterLicensePaymentGuideline.pdf",
+    "waterLicensePaymentGuideline.pdf.ocr.txt",
+}
 
 
 def kb_info(records: Optional[list[TestRecord]] = None) -> dict[str, Any]:
@@ -90,12 +98,15 @@ def kb_info(records: Optional[list[TestRecord]] = None) -> dict[str, Any]:
 
 
 def kb_lookup(query: str, gold: Optional[str] = None, k: int = KB_TOP) -> tuple[list[str], str]:
-    """(passages, source). Azure AI Search (hybrid + semantic rerank) first, local TF-IDF as the fallback.
-    Query = question + gold answer; never the bot's answer."""
+    """(passages, source). Azure AI Search (hybrid + semantic rerank) plus the kb_docs-only files,
+    each labelled by source. Query = question + gold answer; never the bot's answer."""
     q = f"{query} {gold or ''}".strip()
     hits = kb_search.search(q, top=k)
     if hits is not None:
-        return hits, "azure_search"
+        kb = _kb()
+        extra = ([f"[{src} (kb_docs)] {chunk}"
+                  for src, chunk in kb.top_from(q, k=2, names=KB_DOCS_ONLY)] if kb is not None else [])
+        return (hits + extra, "azure_search+tfidf") if extra else (hits, "azure_search")
     kb = _kb()
     if kb is None:
         return [], "tfidf"
