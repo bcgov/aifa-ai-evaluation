@@ -85,7 +85,7 @@ def fix_tags() -> dict:
 @lru_cache
 def ground_truth() -> dict:
     """The human-authored known facts (data/bc_water_licensing_ground_truth.yaml)."""
-    path = Path(__file__).resolve().parents[3] / "data" / "bc_water_licensing_ground_truth.yaml"
+    path = Path(__file__).resolve().parents[2] / "data" / "bc_water_licensing_ground_truth.yaml"
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except Exception:  # noqa: BLE001

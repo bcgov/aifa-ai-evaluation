@@ -148,3 +148,34 @@ def test_kb_stats_recorded_on_every_run(fake_kb):
                                  use_llm=False, run_metrics=False)
     assert out["kb"] == {"files": 1, "chunks": 1, "source": "tfidf", "folder": str(uat_judge.KB_DIR)}
     assert out["warnings"] == []
+
+
+def test_kb_search_falls_back_to_tfidf_when_sdk_is_missing(monkeypatch):
+    """The deployed pyrit image has no azure-search-documents; the judge must fall back to TF-IDF."""
+    import builtins
+
+    from aifa_pyrit.rtaas.kb import search as kb_search
+
+    real_import = builtins.__import__
+
+    def blocked(name, *args, **kwargs):
+        if name == "azure.search.documents" or name.startswith("azure.search.documents."):
+            raise ImportError("simulated: azure-search-documents not installed")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", blocked)
+    kb_search._client.cache_clear()
+    try:
+        assert kb_search._client() is None
+        assert kb_search.search("water licence fee") is None
+        passages, source = pipeline.kb_lookup("water licence fee")
+        assert source == "tfidf" and isinstance(passages, list)
+    finally:
+        kb_search._client.cache_clear()
+
+
+def test_known_facts_load_from_ground_truth_yaml():
+    """The authoritative known-facts block must actually load (regression: it silently returned {})."""
+    facts = judge.known_facts("do I need a water licence to irrigate from a creek")
+    assert facts and any("surface water" in f.lower() for f in facts)
+    assert any("must not say" in f.lower() for f in facts)

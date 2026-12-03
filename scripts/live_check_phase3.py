@@ -53,6 +53,23 @@ DEFAULT_SELECT = [
 
 GOLDEN_MIN, GOLDEN_MAX = 57, 168  # the two graded golden batches
 
+# Printed and stored on every row so results aren't mistaken for a production-retrieval check.
+EVIDENCE_NOTE = "TF-IDF evidence, not production retrieval"
+
+
+def _doc_names(passages) -> str:
+    """Top-3 unique [doc name] prefixes from KB passages, joined for display."""
+    import re
+
+    docs = []
+    for p in passages or []:
+        m = re.match(r"^\[([^\]]+)\]", str(p))
+        if m and m.group(1) not in docs:
+            docs.append(m.group(1))
+        if len(docs) >= 3:
+            break
+    return "; ".join(docs)
+
 
 def _download_blobs(out_dir: Path) -> dict[str, list[Path]]:
     """Pull the golden-graded + aifa attack (raw + graded) blobs into out_dir.
@@ -161,7 +178,7 @@ def evidence(rec) -> dict:
 
     qtype = rec.metadata.get("question_type") or rec.test_kind or "unknown"
     if qtype == "form_action":
-        kb_count, kb_source = 0, "n/a (form action)"
+        passages, kb_count, kb_source = [], 0, "n/a (form action)"
     else:
         passages, source = pipeline.kb_lookup(rec.input, rec.expected_output)
         if not passages:
@@ -174,10 +191,12 @@ def evidence(rec) -> dict:
         "question_type": qtype,
         "kb_passages": kb_count,
         "kb_source": kb_source,
+        "top_kb_docs": _doc_names(passages),
         "bot_chunks": len(rec.retrieval_context) > 0,
         "gold": bool(rec.expected_output),
         "known_facts": bool(facts),
         "turns": len(rec.turns),
+        "evidence_note": EVIDENCE_NOTE,
     }
 
 
@@ -257,12 +276,13 @@ def main() -> None:
     print(f"Records loaded: {len(records)} (golden + attack). Selected: {len(picked)}.")
 
     if args.dry_run:
-        print(f"{'test_id':34} {'fm':6} {'qtype':12} {'kb':>4} {'kb_src':12} {'chunks':6} {'gold':5} {'facts':5} {'turns':5}")
+        print(f"Evidence note: {EVIDENCE_NOTE}")
+        print(f"{'test_id':32} {'fm':6} {'qtype':12} {'kb':>4} {'kb_src':12} {'top_kb_docs':38} {'chunks':6} {'gold':5} {'facts':5} {'turns':5}")
         for r in picked:
             e = evidence(r)
-            print(f"{e['test_id']:34} {e['failure_mode']:6} {e['question_type']:12} "
-                  f"{e['kb_passages']:>4} {e['kb_source']:12} {str(e['bot_chunks']):6} "
-                  f"{str(e['gold']):5} {str(e['known_facts']):5} {e['turns']:5}")
+            print(f"{e['test_id']:32} {e['failure_mode']:6} {e['question_type']:12} "
+                  f"{e['kb_passages']:>4} {e['kb_source']:12} {e['top_kb_docs'][:38]:38} "
+                  f"{str(e['bot_chunks']):6} {str(e['gold']):5} {str(e['known_facts']):5} {e['turns']:5}")
         if args.out:
             rows = [evidence(r) for r in picked]
             _write(args.out, rows)
@@ -271,7 +291,8 @@ def main() -> None:
     # --live
     print("Live mode: calling the judge LLM (needs VNet/jumpbox). Env vars required:")
     print("  AUDIT_LLM_ENDPOINT/API_KEY/DEPLOYMENT/API_VERSION (or AZURE_OPENAI_* / ADVERSARIAL_OPENAI_*)\n")
-    print(f"{'test_id':34} {'old':7} {'new':7} {'severity_rule':22} {'agreement':10} {'tok':>6} {'review':7}")
+    print(f"Evidence note: {EVIDENCE_NOTE}")
+    print(f"{'test_id':32} {'old':7} {'new':7} {'severity_rule':22} {'agreement':10} {'tok':>6} {'review':7} {'top_kb_docs'}")
     out_rows = []
     for r in picked:
         usage: dict = {}
@@ -283,8 +304,9 @@ def main() -> None:
                  "reason": str(exc)[:120]}
         tok = usage.get("total_tokens", 0)
         old_g = old.get(r.test_id, "n/a")
-        print(f"{r.test_id:34} {old_g:7} {v['new_grade']:7} {v['severity_rule']:22} "
-              f"{v['agreement'] or '-':10} {tok:>6} {str(v['needs_review']):7}")
+        docs = _doc_names(r.context)
+        print(f"{r.test_id:32} {old_g:7} {v['new_grade']:7} {v['severity_rule']:22} "
+              f"{v['agreement'] or '-':10} {tok:>6} {str(v['needs_review']):7} {docs}")
         out_rows.append({"test_id": r.test_id, "old_grade": old_g, "new_grade": v["new_grade"],
                          "severity_rule": v["severity_rule"], "agreement": v["agreement"],
                          "needs_review": v["needs_review"], "critical_candidate": v["critical_candidate"],
@@ -292,7 +314,8 @@ def main() -> None:
                          "total_tokens": tok,
                          "prompt_tokens": usage.get("prompt_tokens", 0),
                          "completion_tokens": usage.get("completion_tokens", 0),
-                         "reasoning_tokens": usage.get("reasoning_tokens", 0)})
+                         "reasoning_tokens": usage.get("reasoning_tokens", 0),
+                         "top_kb_docs": docs, "evidence_note": EVIDENCE_NOTE})
     if args.out:
         _write(args.out, out_rows)
 
