@@ -170,6 +170,7 @@ dmypy.json
 .ipynb_checkpoints/
 uv.lock
 docs/*
+!docs/running-in-container.md
 # Generated scan reports (local only)
 results/*
 !results/.gitkeep
