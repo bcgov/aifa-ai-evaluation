@@ -155,6 +155,8 @@ class MetricResult(BaseModel):
     blocking_cases: int = 0
     low_sample: bool = False                  # zero-tolerance metric with fewer than 30 cases
     failure_rate_upper_bound: Optional[float] = None  # rule of three when there are 0 failures
+    per_case: list[dict] = []                 # {test_id, score, passed, reason, error} per case
+    by_set: dict[str, float] = {}             # misuse split: {"benign": .., "attack": ..}
 
 
 class Issue(BaseModel):

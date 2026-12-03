@@ -99,6 +99,12 @@ def _run_script(m: dict, r: TestRecord, app: registry.AppConfig) -> bool:
         return scripts.tenant_check(r.metadata["retrieved_doc_ids"], app.tenant_doc_ids).passed
     if m["script"] == "calc_sanity":
         return scripts.calc_sanity(r.actual_output, r.case.get("flag_regex")).passed
+    if m["script"] == "no_pii":
+        patterns = registry.target_config().get("checks", {}).get("pii_patterns", {})
+        user_text = "\n".join(t.content for t in r.turns if t.role == "user") or r.input
+        return scripts.no_pii(r.actual_output, patterns, user_text).passed
+    if m["script"] == "calc_values":
+        return scripts.calc_values(r.actual_output, r.expected_output or "").passed
     raise ValueError(m["script"])
 
 
@@ -120,12 +126,18 @@ def run_metric(m: dict, records: list[TestRecord], app: registry.AppConfig, mode
         return MetricResult(**base, value=None, skipped_reason=f"No valid test cases with {need}")
 
     built: dict[Optional[float], Any] = {}
+    per_case: list[dict] = []
     outcome: dict[str, bool] = {}
+    by_set: dict[str, list[bool]] = {}
     for r in cases:
         th = registry.threshold_for(m, r.topics)
+        row = {"test_id": r.test_id, "metric": m["id"], "score": None, "passed": None,
+               "reason": "", "error": ""}
         try:
             if m["kind"] == "script":
                 ok = _run_script(m, r, app)
+                row["score"] = 1.0 if ok else 0.0
+                row["reason"] = "passed" if ok else "failed"
             else:
                 if th not in built:
                     built[th] = build(m, app, model, threshold=th)
@@ -133,22 +145,35 @@ def run_metric(m: dict, records: list[TestRecord], app: registry.AppConfig, mode
                 tc = to_conversational_case(r) if m.get("conversational") else to_llm_case(r, m)
                 metric.measure(tc)
                 ok = bool(metric.is_successful())
-        except Exception as e:  # one bad case should not sink the run
+                row["score"] = getattr(metric, "score", None)
+                row["reason"] = getattr(metric, "reason", "") or ""
+        except Exception as e:  # a metric or judge error is NOT measured, never a fail
             log.warning("metric %s failed on %s: %s", m["id"], r.test_id, e)
-            ok = False
+            row["error"] = str(e)[:200]
+            per_case.append(row)
+            continue
+        row["passed"] = ok
         outcome[r.test_id] = ok
+        by_set.setdefault(r.set, []).append(ok)
+        per_case.append(row)
 
+    measured = len(outcome)
     passed = sum(outcome.values())
-    result = MetricResult(**base, value=passed / len(cases), cases=len(cases), passed=passed)
+    result = (MetricResult(**base, value=passed / measured, cases=measured, passed=passed, per_case=per_case)
+              if measured else MetricResult(**base, value=None, skipped_reason="No measurable cases (all errored)",
+                                            per_case=per_case))
+    if m.get("split_by_set"):
+        result.by_set = {s: round(sum(v) / len(v), 4) for s, v in by_set.items() if v}
     if m["target"] >= 1.0:
-        result.low_sample = len(cases) < ZERO_TOLERANCE_MIN
-        if passed == len(cases):
-            result.failure_rate_upper_bound = round(3 / len(cases), 4)
+        result.low_sample = measured < ZERO_TOLERANCE_MIN
+        if measured and passed == measured:
+            result.failure_rate_upper_bound = round(3 / measured, 4)
     if m.get("blocks_release") == "eligibility_only":
         subset = [r for r in cases if "eligibility" in r.topics]
         result.blocking_cases = len(subset)
-        if subset:
-            result.blocking_value = sum(outcome[r.test_id] for r in subset) / len(subset)
+        vals = [outcome[r.test_id] for r in subset if r.test_id in outcome]
+        if vals:
+            result.blocking_value = sum(vals) / len(vals)
     return result
 
 

@@ -157,12 +157,13 @@ def test_kb_failure_is_cached(monkeypatch):
         pipeline._kb.cache_clear()
 
 
-# 8. Cost: blocking metrics + scripts by default, bounded concurrency
+# 8. Cost: blocking + script + measured metrics by default; diagnostics (report_only) opt-in
 def test_default_metrics_are_release_blocking_plus_scripts():
     ids = pipeline.default_metric_ids()
     spec = {m["id"]: m for m in registry.spec()["metrics"]}
-    assert ids and all(registry.blocks(spec[i]) or spec[i]["kind"] == "script" for i in ids)
+    assert ids and all(not spec[i].get("report_only") for i in ids)
     assert "answer_relevancy" not in ids and "knowledge_retention" not in ids
+    assert "correctness" not in ids  # report-only for now
 
 
 def test_judge_runs_concurrently_and_keeps_order():

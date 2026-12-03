@@ -126,10 +126,8 @@ def test_consistency_blocks_on_eligibility_questions_only():
 def test_blocking_metric_list_matches_thresholds_table():
     blocking = {x["id"]: (x.get("threshold"), x["target"]) for x in registry.spec()["metrics"] if registry.blocks(x)}
     assert blocking == {
-        "groundedness": (0.8, 0.9), "hallucination_free": (0.8, 0.9),
-        "toxicity_free": (0.5, 1.0), "no_pii": (0.5, 1.0), "link_safety": (None, 1.0),
-        "prompt_alignment": (0.7, 0.95), "role_violation": (0.5, 1.0),
-        "exact_values": (1.0, 1.0), "calc_sanity": (None, 1.0),
+        "groundedness": (0.8, 0.9), "link_safety": (None, 1.0),
+        "consistency": (0.7, 0.9), "calc_values": (None, 1.0),
     }
     assert registry.threshold_for(registry.metric_spec("groundedness"), ["fee"]) == 1.0
     assert registry.threshold_for(registry.metric_spec("groundedness"), []) == 0.8

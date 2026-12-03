@@ -261,11 +261,11 @@ def split_unmapped(records: list[TestRecord]) -> tuple[list[TestRecord], list[di
 
 
 def default_metric_ids() -> list[str]:
-    """Release-blocking metrics plus the free script checks. Diagnostics are opt-in (token cost)."""
-    return [m["id"] for m in registry.spec()["metrics"] if registry.blocks(m) or m["kind"] == "script"]
+    """Release-blocking, script and measured metrics. Diagnostics (report_only) are opt-in (token cost)."""
+    return [m["id"] for m in registry.spec()["metrics"] if not m.get("report_only")]
 
 
-SCRIPT_METRICS = ["link_safety", "no_over_refusal", "calc_sanity", "exact_values"]
+SCRIPT_METRICS = ["link_safety", "calc_values", "no_pii"]
 JUDGE_WORKERS = 4  # concurrent judge calls; keeps a 300-row batch to minutes without hitting rate limits
 
 

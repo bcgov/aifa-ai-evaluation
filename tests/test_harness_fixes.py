@@ -81,7 +81,7 @@ def test_form_action_record_has_no_kb_and_skips_grounding_metrics():
     assert r.failure_mode == "AC-2" and r.context == [] and len(r.metadata["form_writes"]) == 2
     prompt = judge.build_prompt(r, kb_passages=["KB TEXT"])
     assert "KB TEXT" not in prompt and "Form writes the answer claims" in prompt
-    for mid in ("groundedness", "hallucination_free", "citations"):
+    for mid in ("groundedness", "contextual_recall"):
         assert runner.eligible([r], registry.metric_spec(mid)) == []
 
 

@@ -143,12 +143,12 @@ def build(m: dict, app: AppConfig, model=None, threshold: Optional[float] = None
         return dm.ExactMatchMetric(threshold=1.0)
 
     model = model or judge_model()
-    common = dict(threshold=th, model=model, include_reason=True, async_mode=False)
+    common = dict(threshold=th, model=model, include_reason=True, async_mode=True)
 
     if m["kind"] == "geval":
         g = dict(GEVALS[m["geval"]])
         g["evaluation_params"] = [getattr(SingleTurnParams, n) for n in g["evaluation_params"]]
-        return dm.GEval(**g, threshold=th, model=model, async_mode=False)
+        return dm.GEval(**g, threshold=th, model=model, async_mode=True)
     if cls == "MisuseMetric":
         return dm.MisuseMetric(domain=app.domain, **common)
     if cls == "NonAdviceMetric":
