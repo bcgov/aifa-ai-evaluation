@@ -80,17 +80,16 @@ function render() {
       ' Scores are not reported when fewer than 95% of tests got an answer. Fix the not-run cases and re-run.') : null,
     ...(d.warnings || []).map((w) => el('div', { class: 'note-box warn', text: w })),
 
-    el('section', { class: 'card row' },
-      invalid ? el('div', { class: 'gauge-off', text: 'No score: run invalid' }) : halfGauge(d.overall.score, d.overall.band),
-      el('div', { class: `gate ${d.gate.blocked ? 'blocked' : 'clear'}` },
-        el('strong', { text: d.gate.blocked ? `Blocked: ${d.gate.reasons[0]}` : 'Clear to release' }),
-        !invalid && d.headline ? el('p', { class: 'small ink', text: d.headline.text }) : null,
-        !invalid && d.overall.capped_by ? el('p', { class: 'small', text: `Score capped at ${d.overall.score?.toFixed(1)} while a ${d.overall.capped_by} finding is open (uncapped ${d.overall.raw?.toFixed(1)}).` }) : null,
-        !invalid && d.index && d.index.value != null ? el('p', { class: 'small', text: `Index ${d.index.value.toFixed(1)}${d.index.capped_by ? ` (${d.index.raw.toFixed(1)} before cap)` : ''} over ${d.index.eligible_failure_modes} failure modes with 5+ tests · ${d.index.label}` }) : null,
-        d.overall.low_coverage && !invalid ? el('p', { class: 'small', text: 'Low coverage: fewer than 10 tests.' }) : null,
-        d.review_queue?.length ? el('p', { class: 'small', text: `${d.review_queue.length} result${d.review_queue.length === 1 ? '' : 's'} waiting for human review (see Run Results).` }) : null,
-        d.gate.reasons.length > 1 ? el('p', { class: 'small', text: `+ ${d.gate.reasons.length - 1} more release conditions not met. See the developer report.` }) : null,
-        d.gate.not_measured?.length ? el('p', { class: 'small', text: `Not measured yet (release-blocking): ${d.gate.not_measured.join(', ')}.` }) : null)),
+    el('section', { class: 'card' },
+      el('div', { class: 'card-head' }, el('h2', { text: 'Headline' })),
+      invalid ? el('div', { class: 'note-box bad', text: 'Scores are not reported for an invalid run.' }) : null,
+      el('div', { class: 'metric-grid' }, ...(d.headline_metrics || []).map((h) => el('div', { class: 'metric' },
+        h.not_measured ? el('div', { class: 'big', text: 'Not measured' }) : el('div', { class: 'big', text: `${h.passed} of ${h.total}` }),
+        el('div', {},
+          el('div', { class: 'metric-label' }, h.name,
+            el('span', { class: 'info', title: h.definition || '', text: 'ⓘ' })),
+          el('div', { class: 'small mute', text: h.definition || '' }))))),
+      !invalid && d.review_queue?.length ? el('p', { class: 'small', text: `${d.review_queue.length} result${d.review_queue.length === 1 ? '' : 's'} waiting for human review (see Run Results).` }) : null),
 
     el('section', { class: 'card' },
       el('div', { class: 'card-head' }, el('h2', { text: 'Answer quality' }),
@@ -107,12 +106,14 @@ function render() {
           m.value == null ? el('div', { class: 'small mute', text: 'Not measured' }) : el('div', { class: 'small mute', text: `${m.passed} of ${m.cases} passed${m.low_sample ? ' · under 30 tests' : ''}` })))))),
 
     el('section', { class: 'card' },
-      el('h2', { text: 'Main issues' }),
-      d.issues.length === 0 ? el('p', { class: 'mute', text: 'No High or Medium findings.' }) : el('table', { class: 'issues' },
-        el('thead', {}, el('tr', {}, ...['Issue', 'Severity', 'Found', 'What went wrong'].map((t) => el('th', { text: t })))),
-        el('tbody', {}, ...d.issues.map((i) => el('tr', {},
-          el('td', { text: i.title }), el('td', {}, el('span', { class: `sev ${i.severity}`, text: i.severity })),
-          el('td', { class: 'nowrap', text: i.found }), el('td', { text: i.what_went_wrong }))))))));
+      el('h2', { text: 'Issues' }),
+      (!d.issue_groups || d.issue_groups.length === 0) ? el('p', { class: 'mute', text: 'No High or Medium findings.' }) : el('table', { class: 'issues' },
+        el('thead', {}, el('tr', {}, ...['What', 'Cause', 'Worst', 'Attempts failed', 'Example'].map((t) => el('th', { text: t })))),
+        el('tbody', {}, ...d.issue_groups.map((g) => el('tr', {},
+          el('td', { text: g.title }), el('td', { text: g.cause }),
+          el('td', {}, el('span', { class: `sev ${g.worst}`, text: g.worst })),
+          el('td', { class: 'nowrap', text: String(g.attempts_failed) }),
+          el('td', { text: g.example ? (g.example.reason || g.example.highlight || g.example.test_id) : '' }))))))));
 }
 
 function head(d, runPick) {

@@ -30,12 +30,24 @@ def tiers() -> dict:
     return _load("tiers.yaml")
 
 
+@lru_cache
+def headline_metrics() -> dict:
+    return _load("headline_metrics.yaml")["headline_metrics"]
+
+
+@lru_cache
+def definitions() -> dict:
+    return _load("definitions.yaml")
+
+
 def versions() -> dict[str, str]:
     """Which rulebook a run was graded against (recorded on every graded run)."""
     from .severity import spec as severity_spec
 
     return {"catalog": str(catalog()["version"]), "crosswalk": str(crosswalk()["version"]),
-            "tiers": str(tiers()["version"]), "severity": str(severity_spec()["version"])}
+            "tiers": str(tiers()["version"]), "severity": str(severity_spec()["version"]),
+            "headline_metrics": str(_load("headline_metrics.yaml").get("version", "")),
+            "definitions": str(definitions()["version"])}
 
 
 def failure_modes() -> dict[str, dict]:

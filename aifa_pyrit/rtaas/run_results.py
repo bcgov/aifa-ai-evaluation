@@ -81,6 +81,9 @@ def build_run(graded: dict) -> dict[str, Any]:
             "expected": worst.get("expected") or "",
             "observed": worst.get("observed") or "",
             "reason": worst.get("reason") or "",
+            "severity_rule": worst.get("severity_rule") or "",
+            "agreement": worst.get("agreement") or "",
+            "critical_candidate": bool(worst.get("critical_candidate")),
             "fix_tag": tag,
             "extra_fix_tags": worst.get("extra_fix_tags") or [],
             "fix_area": _area(tag) if fix else "none",
@@ -133,14 +136,21 @@ def _meta(graded: dict, n: int) -> str:
     return " · ".join(b for b in bits if b and not b.endswith(" "))
 
 
-def apply_review(graded: dict, case: str, patch: dict) -> int:
-    """Store a person's review on every attempt of one case. Returns how many verdicts changed.
+def apply_review(graded: dict, case: str, patch: dict, all_attempts: bool = False) -> int:
+    """Store a person's review. Default: only the attempt `case` names (test_id with #attempt).
+    all_attempts=True: apply to every attempt of that case (case_name).
 
     agreed: confirm the judge. grade: Pass/Low/Medium/High (keeps judge_grade). critical: set Critical.
     """
+    def matches(v: dict) -> bool:
+        # a test_id (with #attempt) reviews that attempt only; a bare case name reviews the whole case
+        if all_attempts or "#" not in case:
+            return _case_of(v) == case
+        return v["test_id"] == case
+
     changed = 0
     for v in graded.get("verdicts") or []:
-        if _case_of(v) != case:
+        if not matches(v):
             continue
         if v.get("judge_grade") is None:
             v["judge_grade"] = v["grade"]
@@ -155,6 +165,22 @@ def apply_review(graded: dict, case: str, patch: dict) -> int:
         if patch.get("note"):
             v["reviewer_note"] = str(patch["note"])[:500]
         Verdict(**v)  # still a valid verdict
+        changed += 1
+    return changed
+
+
+def repair_reviews(graded: dict, reviewed_test_id: str) -> int:
+    """One-off repair for saved runs: a review was applied to every attempt of a case, but only
+    `reviewed_test_id` was the one reviewed. Restore the others to their judge_grade and un-review."""
+    case = reviewed_test_id.split("#")[0]
+    changed = 0
+    for v in graded.get("verdicts") or []:
+        if _case_of(v) != case or v["test_id"] == reviewed_test_id:
+            continue
+        if v.get("judge_grade") is not None and v["judge_grade"] != v["grade"]:
+            v["grade"] = v["judge_grade"]
+        v["reviewed"] = False
+        Verdict(**v)
         changed += 1
     return changed
 

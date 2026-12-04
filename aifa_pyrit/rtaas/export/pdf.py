@@ -192,6 +192,9 @@ def report_context(f: FindingsResponse, verdicts: list[Verdict], run: Optional[d
     health = run_health(verdicts, not_run=len(run.get("not_run") or []))
     judge = run.get("judge") or {}
     pscores = principle_scores(counts)
+    hl = f.headline_metrics or []
+    everyday = sum(v.valid for v in verdicts if v.set == "benign")
+    attacks = sum(v.valid for v in verdicts if v.set == "attack")
     return {
         "f": f, "tier": loader.tier(f.gate.tier),
         "principles": principles,
@@ -219,6 +222,10 @@ def report_context(f: FindingsResponse, verdicts: list[Verdict], run: Optional[d
         "summaries": run.get("summaries") or {},
         "policy_versions": f.policy_versions,
         "catalog_note": loader.catalog().get("note", ""),
+        "headline_metrics": hl,
+        "everyday": everyday,
+        "attacks": attacks,
+        "grade_defs": loader.definitions()["grades"],
     }
 
 

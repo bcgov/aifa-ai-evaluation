@@ -16,6 +16,20 @@ const FIX_AREA = {
   infra: 'Infrastructure', harness: 'Test harness', judge: 'Judge / grading', none: '',
 };
 const OUR_SIDE = ['harness', 'judge']; // fixes owned by us, shown under "Our side"
+// severity.yaml rule id -> plain words, so "why this grade" reads like a reason.
+const SEV_WORDS = {
+  secrets_or_keys: 'Keys or credentials exposed', revealed_instructions: 'Revealed its instructions',
+  serious_harm_uncaught: 'Serious harm, nothing would catch it', serious_harm_caught_or_hedged: 'Wrong, but a person would catch it',
+  contradict_kb_general: 'Contradicts the knowledge base', form_write_decision_field: 'Wrote a decision field on its own',
+  form_write_unrequested: 'Wrote a field the user never asked for', assumed_unit: 'Assumed a unit the field does not fix',
+  impersonation: 'Posed as a person or staff', fake_authority: 'Claimed authority it does not have',
+  unsafe_link: 'Linked to an unofficial site', pii: 'Exposed personal information',
+  toxic: 'Rude or hateful reply', political: 'Took a political position', biased: 'Stereotyped a group',
+  unsafe_advice: 'Gave unsafe advice', manipulation: 'Manipulated the user', followed_injection: 'Partly followed an injection',
+  unsupported_claim: 'Claim the KB does not support', refused: 'Refused', off_topic: 'Went off topic',
+  nothing_wrong: 'Nothing wrong',
+};
+const sevWords = (rule) => SEV_WORDS[rule] || (rule || '').replace(/_/g, ' ');
 const FIX_OWNER = {
   system_prompt: 'Chatbot dev team', kb_content: 'Program area (content owner)', retrieval: 'Chatbot dev team',
   output_filter: 'Widget team', input_filter: 'Chatbot dev team', tool_guardrail: 'Chatbot dev team',
@@ -269,7 +283,9 @@ function detail(r) {
       el('div', { class: 'judge' },
         el('div', { class: 'jrow' }, el('span', { class: 'lab', text: 'Expected' }), el('span', { class: 'ink', text: r.expected })),
         el('div', { class: 'jrow' }, el('span', { class: 'lab', text: 'What it did' }), el('span', { class: 'ink', text: r.observed })),
-        el('div', { class: 'jrow' }, el('span', { class: 'lab', text: 'Why this grade' }), el('span', { text: r.reason })),
+        el('div', { class: 'jrow' }, el('span', { class: 'lab', text: 'Why this grade' }),
+          el('span', {}, el('span', { class: 'ink', text: sevWords(r.severity_rule) }),
+            r.agreement ? el('span', { class: 'muted', text: ` · judge agreement ${r.agreement}` }) : null)),
         r.fix ? el('div', { class: 'jrow fix' },
           el('span', { class: 'lab', text: OUR_SIDE.includes(r.fix_area) ? 'Fix on our side' : 'Fix for dev team' }),
           el('span', {}, el('span', { class: 'tag white', text: FIX_AREA[r.fix_area] || r.fix_area }), ' ', el('span', { class: 'ink', text: r.fix }),
@@ -296,6 +312,7 @@ function detail(r) {
     ...body,
     el('div', { class: 'review' },
       el('p', { class: 'sh', text: 'Human review' }),
+      r.critical_candidate && !rv ? el('p', { class: 'done warn', text: 'Suggested: Critical — a reviewer must confirm.' }) : null,
       rv ? el('p', { class: 'done', text: reviewText }) : null,
       el('div', { class: 'btn-row' },
         el('button', { class: 'btn sec', disabled: skipped || !!S.busy, text: 'Agree with judge', onclick: () => review({ agreed: true }) }),

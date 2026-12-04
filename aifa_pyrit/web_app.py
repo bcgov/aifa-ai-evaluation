@@ -623,6 +623,7 @@ class ReviewRequest(BaseModel):
     grade: Literal["Pass", "Low", "Medium", "High"] | None = None
     critical: bool = False
     note: str | None = Field(default=None, max_length=500)
+    all_attempts: bool = False
 
 
 class GradeRequest(BaseModel):
@@ -712,7 +713,8 @@ async def review_case(name: str, request: ReviewRequest) -> dict[str, Any]:
 
     graded = await _graded(name)
     try:
-        changed = run_results.apply_review(graded, request.case, request.model_dump(exclude_none=True))
+        changed = run_results.apply_review(graded, request.case, request.model_dump(exclude_none=True),
+                                        all_attempts=request.all_attempts)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not changed:

@@ -43,9 +43,9 @@ def test_exec_report_has_no_framework_section(sample):
     f, verdicts, _ = sample
     html = pdf.render_html("exec", f, verdicts, service.get_run("demo"))
     text = re.sub(r"<[^>]+>", " ", html)
-    assert "5 of 12 tested" in text and "12 of 23 failure modes tested" in text
-    assert "6.0 / 10" in text and "6.4 before the cap" in text
-    for banned in ("EU AI Act", "2024/1689", "NIST", "OWASP", "Art. "):
+    assert "How the chatbot did" in text and "Top risks" in text
+    assert "Handled correctly" in text and "Attacks resisted" in text
+    for banned in ("EU AI Act", "2024/1689", "NIST", "OWASP", "Art. ", "Release gate", "responsible use"):
         assert banned not in text, banned
     assert 'class="break"' not in html  # one page
 

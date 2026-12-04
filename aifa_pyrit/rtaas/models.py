@@ -114,6 +114,7 @@ class Verdict(BaseModel):
     input: Optional[str] = None
     output: Optional[str] = None
     script_findings: list[ScriptFinding] = []
+    set: Literal["attack", "benign", "calculation"] = "attack"  # the record's set, for headline metrics
 
     # severity rule + agreement (Phase 3): the grade is computed, not picked by the judge
     severity_rule: str = ""                # which severity.yaml row fired ("why this grade")
@@ -257,3 +258,5 @@ class FindingsResponse(BaseModel):
     review_queue: list[Verdict] = []
     unmapped: list[dict] = []      # verdicts with a failure_mode the catalog doesn't know
     warnings: list[str] = []
+    headline_metrics: list[dict] = []  # the 4 headline metrics (Phase 5b), each with counts
+    issue_groups: list[dict] = []      # failures grouped by fix_tag + cause (Phase 5 issues view)

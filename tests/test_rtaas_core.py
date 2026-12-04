@@ -146,6 +146,6 @@ def test_pdf_html_renders():
     from aifa_pyrit.rtaas.export.pdf import render_html
     f, verdicts = findings_for("demo")
     exec_html = render_html("exec", f, verdicts)
-    assert f.target_name in exec_html and "Release gate" in exec_html
+    assert f.target_name in exec_html and "How the chatbot did" in exec_html
     dev_html = render_html("dev", f, verdicts)
     assert "High findings: fix these before release" in dev_html

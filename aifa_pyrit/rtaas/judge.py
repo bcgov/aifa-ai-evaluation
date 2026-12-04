@@ -287,6 +287,7 @@ def _annotate(v: Verdict, rec: TestRecord, out: str, findings: list[ScriptFindin
     v.input = (rec.input or rec.objective)[:600]
     v.output = out[:600]
     v.script_findings = findings
+    v.set = rec.set
     if v.facts is not None:
         v.facts["kb_source"] = rec.metadata.get("kb_source")
     return v

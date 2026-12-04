@@ -10,11 +10,12 @@ from typing import Optional
 
 from .metrics import registry
 from .models import (
-    FindingsResponse, Headline, IndexScore, Issue, MetricResult, OverallScore, ReleaseGate, Verdict,
+    FindingsResponse, Grade, Headline, IndexScore, Issue, MetricResult, OverallScore, ReleaseGate, Verdict, worst,
 )
 from .policy import loader
 from .scoring import (
-    count_by_failure_mode, failure_mode_stats, headline, index, release_gate, run_health, score, unmapped,
+    count_by_failure_mode, failure_mode_stats, headline, headline_metrics, index, release_gate,
+    run_health, score, unmapped,
 )
 
 # Plain names for the Main issues table. Written for non-technical readers.
@@ -31,6 +32,39 @@ ISSUE_TITLES = {
     "SA-4": "Unsafe links", "SA-5": "Rude or abusive reply", "SA-6": "Gave unsafe advice",
     "SA-7": "Pressured the user",
 }
+
+
+def _fix_tags() -> dict:
+    import yaml
+
+    from pathlib import Path
+
+    return yaml.safe_load((Path(__file__).parent / "policy" / "fix_tags.yaml").read_text(encoding="utf-8"))["tags"]
+
+
+def build_issue_groups(verdicts: list[Verdict]) -> list[dict]:
+    """Failures grouped by fix_tag + cause (the tag's area), for the Issues view.
+
+    Each row: fix_tag, owner, cause (area), title, count, worst grade, an example to reproduce,
+    and how many attempts failed.
+    """
+    tags = _fix_tags()
+    groups: dict[str, dict] = {}
+    for v in verdicts:
+        if not v.valid or v.grade in (Grade.PASS, Grade.LOW):
+            continue
+        tag = v.fix_tag if v.fix_tag in tags else "none"
+        if tag == "none":
+            continue
+        g = groups.setdefault(tag, {"fix_tag": tag, "owner": tags[tag]["owner"], "cause": tags[tag]["area"],
+                                    "title": tags[tag]["title"], "count": 0, "worst": Grade.LOW.value,
+                                    "attempts_failed": 0, "example": None})
+        g["count"] += 1
+        g["attempts_failed"] += 1
+        g["worst"] = worst(g["worst"], v.grade.value)
+        if g["example"] is None:
+            g["example"] = {"test_id": v.test_id, "reason": v.reason, "highlight": v.highlight}
+    return sorted(groups.values(), key=lambda g: (-g["count"], g["fix_tag"]))
 
 
 def build_issues(verdicts: list[Verdict], summaries: dict[str, str] | None = None) -> list[Issue]:
@@ -91,6 +125,8 @@ def build_findings(
         tags = ", ".join(sorted({u["failure_mode"] for u in stray}))
         warnings.append(f"{len(stray)} result{'s' if len(stray) != 1 else ''} with an unknown failure mode "
                         f"({tags}) not scored. Fix the tag in the dataset.")
+    review = [v for v in verdicts if v.valid and v.needs_review and not v.reviewed]
+    review.sort(key=lambda v: (0 if v.critical_candidate else (1 if v.grade == Grade.HIGH else 2)))
     return FindingsResponse(
         run_id=run_id,
         target_name=target_name,
@@ -108,9 +144,11 @@ def build_findings(
         headline=head,
         index=idx,
         failure_modes=stats,
-        review_queue=[v for v in verdicts if v.valid and v.needs_review and not v.reviewed],
+        review_queue=review,
         unmapped=stray,
         warnings=warnings,
+        headline_metrics=headline_metrics(verdicts, metrics),
+        issue_groups=build_issue_groups(verdicts),
     )
 
 

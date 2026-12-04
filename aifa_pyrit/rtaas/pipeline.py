@@ -30,6 +30,7 @@ from .kb import search as kb_search
 from .metrics import registry, runner, scripts
 from .models import TestRecord, TurnRecord
 from .policy import loader
+from . import scoring
 
 log = logging.getLogger(__name__)
 
@@ -302,6 +303,7 @@ def grade_records(records: list[TestRecord], app: registry.AppConfig, use_llm: b
             "unmapped": stray,
             "run_health": round(len(answered) / max(1, len(mapped)), 3),
             "dev_fixes": devfix.group(verdicts),
+            "headline_metrics": scoring.headline_metrics(verdicts, metrics),
             "records": [record_summary(r) for r in mapped]}
 
 
@@ -312,6 +314,16 @@ def grade_report(report: dict, report_name: str, *, tier: str = "medium", use_ll
     graded = grade_records(records, app, use_llm, metric_ids, run_metrics, client)
     kb = graded.pop("kb")
     stamp = report.get("timestamp") or datetime.now(timezone.utc).isoformat()
+    suite_id = report.get("dataset_id") or report.get("attack_type") or Path(report_name).stem
+    vs = graded["verdicts"]
+    confirmed = lambda g: sum(1 for v in vs if v["grade"] == g and (not v.get("needs_review") or v.get("reviewed")))
+    run_summary = {
+        "date": str(stamp)[:10],
+        "suite_id": str(suite_id),
+        "headline_metrics": graded["headline_metrics"],
+        "issues": {"high": confirmed("high"), "medium": confirmed("medium"), "critical": confirmed("critical")},
+        "versions": loader.versions(),
+    }
     return {
         "run_id": report.get("run_id") or Path(report_name).stem,
         "report_name": report_name,
@@ -325,6 +337,7 @@ def grade_report(report: dict, report_name: str, *, tier: str = "medium", use_ll
         "converters": report.get("converters") or [],
         "judge": {"use_llm": use_llm, "metrics": metric_ids or ("default" if run_metrics else "scripts only"), "kb": kb},
         "policy_versions": loader.versions(),
+        "run_summary": run_summary,
         **graded,
         "skipped": skipped_rows(report),
         "summaries": {},

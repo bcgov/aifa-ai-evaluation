@@ -191,6 +191,7 @@ tests/*
 !/tests/test_severity.py
 !/tests/conftest.py
 !/tests/test_phase4_metrics.py
+!/tests/test_phase5.py
 results-promptfoo/*
 # Private evaluation data (KB export, UAT logs, gold answers, judge outputs) - never commit
 private/
