@@ -132,6 +132,17 @@ variable "backend_api_timeout" {
   default     = 30
 }
 
+variable "backend_client_id" {
+  description = "AIFA backend client ID injected into the evaluation containers."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(trimspace(var.backend_client_id)) > 0
+    error_message = "backend_client_id must be provided (set the BACKEND_CLIENT_ID GitHub secret)."
+  }
+}
+
 variable "audit_llm_api_key" {
   description = "Azure OpenAI API key."
   type        = string

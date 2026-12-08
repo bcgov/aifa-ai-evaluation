@@ -53,7 +53,7 @@ cp aifa_pyrit/.env.example aifa_pyrit/.env      # PyRIT settings
 cp promptfoo/.env.example promptfoo/.env        # Promptfoo settings
 ```
 
-Fill in the AIFA backend URL (`BACKEND_API_URL`, a `wss://…/ws` endpoint), the judge model (`AUDIT_LLM_*`) and, for LLM attacks, `ADVERSARIAL_OPENAI_*`. Never commit `.env` files.
+Fill in the AIFA backend URL (`BACKEND_API_URL`, a `wss://…/ws` endpoint), its client ID (`BACKEND_CLIENT_ID`), the judge model (`AUDIT_LLM_*`) and, for LLM attacks, `ADVERSARIAL_OPENAI_*`. Never commit `.env` files.
 
 ## 2. Run locally with the shared launcher
 
@@ -151,7 +151,7 @@ flowchart LR
   app --> verify{{"Verify<br/>/healthz and /api/health"}}
 ```
 
-**One-time setup:** run [initial-azure-setup.sh](initial-azure-setup.sh) to create the GitHub OIDC identity and Terraform state storage, add the identity to the Azure contributor group, then set the secrets and variables in the GitHub `dev` environment.
+**One-time setup:** run [initial-azure-setup.sh](initial-azure-setup.sh) to create the GitHub OIDC identity and Terraform state storage, add the identity to the Azure contributor group, then set the secrets and variables in the GitHub `dev` environment. Add `BACKEND_CLIENT_ID` as a GitHub Actions secret.
 
 **Release:**
 

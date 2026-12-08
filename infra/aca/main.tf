@@ -9,7 +9,7 @@ resource "azurerm_resource_group" "main" {
 }
 
 resource "azurerm_log_analytics_workspace" "main" {
-  name                = "law-${replace(var.environment_name, "-", "")}" 
+  name                = "law-${replace(var.environment_name, "-", "")}"
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
   sku                 = "PerGB2018"
@@ -68,8 +68,8 @@ resource "azurerm_container_registry" "main" {
 }
 
 locals {
-  pyrit_image = var.image_registry != "" ? "${var.image_registry}/${var.pyrit_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.pyrit_image_name}:${var.image_tag}"
-  frontend_image = var.image_registry != "" ? "${var.image_registry}/${var.frontend_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.frontend_image_name}:${var.image_tag}"
+  pyrit_image     = var.image_registry != "" ? "${var.image_registry}/${var.pyrit_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.pyrit_image_name}:${var.image_tag}"
+  frontend_image  = var.image_registry != "" ? "${var.image_registry}/${var.frontend_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.frontend_image_name}:${var.image_tag}"
   promptfoo_image = var.image_registry != "" ? "${var.image_registry}/${var.promptfoo_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.promptfoo_image_name}:${var.image_tag}"
 }
 
@@ -96,6 +96,11 @@ resource "azurerm_container_app" "main" {
     }
   }
 
+  secret {
+    name  = "backend-client-id"
+    value = var.backend_client_id
+  }
+
   ingress {
     external_enabled = true
     target_port      = 80
@@ -108,8 +113,8 @@ resource "azurerm_container_app" "main" {
   }
 
   registry {
-    server              = var.registry_server != "" ? var.registry_server : azurerm_container_registry.main[0].login_server
-    username            = var.registry_username != "" ? var.registry_username : azurerm_container_registry.main[0].admin_username
+    server               = var.registry_server != "" ? var.registry_server : azurerm_container_registry.main[0].login_server
+    username             = var.registry_username != "" ? var.registry_username : azurerm_container_registry.main[0].admin_username
     password_secret_name = "registry-password"
   }
 
@@ -184,6 +189,11 @@ resource "azurerm_container_app" "main" {
       env {
         name  = "BACKEND_API_TIMEOUT"
         value = tostring(var.backend_api_timeout)
+      }
+
+      env {
+        name        = "BACKEND_CLIENT_ID"
+        secret_name = "backend-client-id"
       }
 
       env {
@@ -267,6 +277,11 @@ resource "azurerm_container_app" "main" {
       env {
         name  = "BACKEND_API_TIMEOUT"
         value = tostring(var.backend_api_timeout)
+      }
+
+      env {
+        name        = "BACKEND_CLIENT_ID"
+        secret_name = "backend-client-id"
       }
 
       env {

@@ -16,7 +16,7 @@ This creates a managed identity with GitHub OIDC (no stored credentials) and the
 
 | Kind | Names |
 |---|---|
-| Secrets | `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `TF_STATE_STORAGE_ACCOUNT_NAME`, `AUDIT_LLM_API_KEY`, `ADVERSARIAL_OPENAI_API_KEY`, `AZURE_STORAGE_CONNECTION_STRING`, `PROMPTFOO_RUN_TOKEN` |
+| Secrets | `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `TF_STATE_STORAGE_ACCOUNT_NAME`, `BACKEND_CLIENT_ID`, `AUDIT_LLM_API_KEY`, `ADVERSARIAL_OPENAI_API_KEY`, `AZURE_STORAGE_CONNECTION_STRING`, `PROMPTFOO_RUN_TOKEN` |
 | Variables | `BACKEND_API_URL`, `AUDIT_LLM_ENDPOINT`, `AUDIT_LLM_DEPLOYMENT`, `ADVERSARIAL_OPENAI_ENDPOINT`, `ADVERSARIAL_OPENAI_DEPLOYMENT`, and optionally `AZURE_LOCATION`, `ACA_RESOURCE_GROUP`, `ACA_ENVIRONMENT_NAME`, `ACA_CONTAINER_APP_NAME`, `APP_ENV`, and the four Blob container names (`PYRIT_*`, `PROMPTFOO_*`) |
 
 Container-level variables are listed in [../env-inventory.md](../env-inventory.md). Check Terraform backend variables locally with `../scripts/validate_azure_backend.sh`.
@@ -37,7 +37,7 @@ terraform init      # backend settings come from the pipeline's TF_STATE_* value
 terraform plan -var-file=<your>.tfvars
 ```
 
-Key variables ([aca/variables.tf](aca/variables.tf)): `resource_group_name`, `environment_name`, `container_app_name`, `image_registry`, `image_tag`, `backend_api_url`, the `AUDIT_LLM_*` and `adversarial_openai_*` settings, `azure_storage_connection_string`, `promptfoo_run_token`. Outputs: `container_app_url`, image references.
+Key variables ([aca/variables.tf](aca/variables.tf)): `resource_group_name`, `environment_name`, `container_app_name`, `image_registry`, `image_tag`, `backend_api_url`, `backend_client_id` (from the `BACKEND_CLIENT_ID` GitHub secret), the `AUDIT_LLM_*` and `adversarial_openai_*` settings, `azure_storage_connection_string`, `promptfoo_run_token`. Outputs: `container_app_url`, image references.
 
 ## Notes
 

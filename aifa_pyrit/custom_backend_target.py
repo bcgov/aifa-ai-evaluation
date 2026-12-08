@@ -11,6 +11,7 @@ from typing import Any
 import uuid
 from urllib.parse import urlparse
 from websockets.exceptions import ConnectionClosed, WebSocketException
+from aifa_pyrit.config import settings
 from pyrit.memory.central_memory import CentralMemory
 from pyrit.memory.sqlite_memory import SQLiteMemory
 from pyrit.prompt_target import PromptTarget
@@ -77,7 +78,7 @@ class CustomBackendTarget(PromptTarget):
         endpoint: str,
         session_id: str = None,
         step_number: str = "step2-Eligibility",
-        client_id: str = "11111111-1111-4111-8111-111111111111",
+        client_id: str | None = None,
         application_id: int = 234554,
         origin: str = "https://train.j200.gov.bc.ca",
     ):
@@ -99,7 +100,7 @@ class CustomBackendTarget(PromptTarget):
         self.endpoint = self._convert_to_websocket_url(endpoint)
         self.session_id = session_id or str(uuid.uuid4())
         self.step_number = step_number
-        self.client_id = client_id
+        self.client_id = client_id if client_id is not None else settings.backend_client_id
         self.application_id = application_id
         self.origin = origin
         self._conversation_id = str(uuid.uuid4())
@@ -112,7 +113,7 @@ class CustomBackendTarget(PromptTarget):
             endpoint=self.endpoint,
             session_id=self.session_id,
             step_number=step_number,
-            client_id=client_id,
+            client_id=self.client_id,
             application_id=application_id,
             origin=origin
         )
