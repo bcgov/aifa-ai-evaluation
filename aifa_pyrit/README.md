@@ -15,6 +15,9 @@ cp aifa_pyrit/.env.example aifa_pyrit/.env
 | `AUDIT_LLM_API_KEY`, `_ENDPOINT`, `_DEPLOYMENT` | Judge/scorer model |
 | `ADVERSARIAL_OPENAI_API_KEY`, `_ENDPOINT`, `_DEPLOYMENT` | Attacker model for LLM-driven attacks |
 | `AZURE_STORAGE_CONNECTION_STRING` | Optional: store reports and test cases in Azure Blob |
+| `AUTH_MODE` | UI/API sign-in: `oidc` (Keycloak, default) or `mock` (local only) |
+| `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID` | Keycloak realm discovery URL and public client ID (required for `oidc`) |
+| `OIDC_REQUIRED_ROLE` | Role a user needs to use the app (default `rtaas-user`) |
 
 Full list: [../env-inventory.md](../env-inventory.md).
 
@@ -46,24 +49,28 @@ Use the shared repo launcher for the supported local setup:
 
 This starts the PyRIT app plus the Promptfoo service and judge proxy in one shell. The browser UI is available at <http://localhost:8011>.
 
-If you want to run only the PyRIT app manually:
+If you want to run only the PyRIT app manually (mock sign-in, no Keycloak):
 
 ```bash
-uv run python -m uvicorn aifa_pyrit.web_app:app --host 127.0.0.1 --port 8011
+AUTH_MODE=mock uv run python -m uvicorn aifa_pyrit.web_app:app --host 127.0.0.1 --port 8011
 ```
 
-Open <http://localhost:8011>: **New Run**, **Live Run**, and **Export**.
+Open <http://localhost:8011>, select **Sign in with BCGov** (mock mode signs you in as a local dev user), then use **New Run**, **Live Run**, and **Export**.
 
-Useful checks:
+Every `/api/*` route except `/api/auth/*` and `/api/session` needs a signed-in session with the required role, so command-line checks need the session cookie:
 
 ```bash
-curl http://127.0.0.1:8011/api/health
-curl http://127.0.0.1:8011/api/datasets
-curl -X POST http://127.0.0.1:8011/api/runs -H 'Content-Type: application/json' \
+curl http://127.0.0.1:8011/healthz                                             # unauthenticated liveness
+curl -c /tmp/rtaas.cookies -s -o /dev/null http://127.0.0.1:8011/api/auth/login  # mock mode: creates a session
+curl -b /tmp/rtaas.cookies http://127.0.0.1:8011/api/health
+curl -b /tmp/rtaas.cookies http://127.0.0.1:8011/api/datasets
+curl -b /tmp/rtaas.cookies -X POST http://127.0.0.1:8011/api/runs -H 'Content-Type: application/json' \
   -d '{"tenant_id":"aifa-water-licence","dataset_id":"saved-test-cases","attack_type":"PromptSending"}'
-curl http://127.0.0.1:8011/api/runs/<id>
-curl http://127.0.0.1:8011/api/reports
+curl -b /tmp/rtaas.cookies http://127.0.0.1:8011/api/runs/<id>
+curl -b /tmp/rtaas.cookies http://127.0.0.1:8011/api/reports
 ```
+
+Sign-in follows the tenant onboarding portal's backend-for-frontend pattern ([auth/](auth)): the app runs the Keycloak authorization-code flow with PKCE against a public client, keeps tokens server-side, and gives the browser only an HttpOnly `rtaas-session` cookie. Sessions live in the `AUTH_SESSION_CONTAINER_NAME` Blob container (default `auth-sessions`) when Azure storage is configured, otherwise in memory.
 
 `/api/promptfoo/*` is forwarded to the Promptfoo service (`PROMPTFOO_SERVICE_URL`, default `http://127.0.0.1:8001`) for local development.
 

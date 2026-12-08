@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Ensure critical runtime deps are present if export failed. Installing some
 # packages explicitly as a fallback; pyrit may require Rust to build native
 # extensions which we now provide via apt packages above.
-RUN pip install --no-cache-dir pydantic-settings pydantic python-dotenv structlog httpx[socks] click tabulate websockets gunicorn || true
+RUN pip install --no-cache-dir pydantic-settings pydantic python-dotenv structlog httpx[socks] click tabulate websockets gunicorn "pyjwt[crypto]>=2.8.0" || true
 RUN pip install --no-cache-dir pyrit || true
 COPY . /app
 ENV PORT=8000

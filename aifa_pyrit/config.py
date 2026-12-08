@@ -185,6 +185,23 @@ class Settings(BaseSettings):
         validation_alias="EVALUATION_SCENARIO",
     )
 
+    # Keycloak SSO (backend-for-frontend). AUTH_MODE=mock is for local development only.
+    auth_mode: str = Field(default="oidc", validation_alias="AUTH_MODE")
+    oidc_discovery_url: str = Field(default="", validation_alias="OIDC_DISCOVERY_URL")
+    oidc_client_id: str = Field(default="", validation_alias="OIDC_CLIENT_ID")
+    oidc_audience: str = Field(default="", validation_alias="OIDC_AUDIENCE")
+    oidc_required_role: str = Field(default="rtaas-user", validation_alias="OIDC_REQUIRED_ROLE")
+    oidc_scope: str = Field(default="openid email profile", validation_alias="OIDC_SCOPE")
+    auth_session_container_name: str = Field(
+        default="auth-sessions",
+        validation_alias="AUTH_SESSION_CONTAINER_NAME",
+    )
+    auth_mock_user_email: str = Field(default="dev.user@gov.bc.ca", validation_alias="AUTH_MOCK_USER_EMAIL")
+    auth_mock_user_name: str = Field(default="Dev User", validation_alias="AUTH_MOCK_USER_NAME")
+    auth_mock_user_username: str = Field(default="dev.user", validation_alias="AUTH_MOCK_USER_USERNAME")
+    # Unset -> the required role; set to "" to sign in without it and see the access-denied screen.
+    auth_mock_user_roles: Optional[str] = Field(default=None, validation_alias="AUTH_MOCK_USER_ROLES")
+
     # Logging
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
 

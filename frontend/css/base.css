@@ -56,3 +56,13 @@ a{color:var(--accent);text-decoration:none}
 .btn-secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .btn-danger{background:var(--danger-soft);color:var(--danger);border:1px solid #f0c4ba}
 button:disabled{opacity:.5;cursor:not-allowed}
+
+/* SSO: sidebar user block and sign-in / access-required gates */
+.sidebar.locked .nav-sec,.sidebar.locked a.nav-item,.sidebar.locked .engines{display:none}
+.sidebar.locked .auth-box{margin-top:auto}
+.auth-box{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.auth-user{display:block;padding:4px 10px 2px;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1100px){.auth-user{display:none}}
+.auth-btn{width:100%;border:none;background:none;font-family:inherit;cursor:pointer;text-align:left}
+.auth-card{gap:4px}
+.auth-action{align-self:flex-start;margin-top:12px}

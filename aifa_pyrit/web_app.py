@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from aifa_pyrit.auth import AuthSessionService, install_auth_guard, router as auth_router
 from aifa_pyrit.config import settings
 from aifa_pyrit.csv_export import reports_to_csv
 from aifa_pyrit import datasets
@@ -272,6 +273,13 @@ app = FastAPI(
     description="Browser-based runner for PyRIT red-team evaluations and JSON report viewing.",
     version="0.1.0",
 )
+app.state.auth = AuthSessionService.from_settings(settings)
+if app.state.auth.configuration_error:
+    logger.error("SSO is not configured (%s); every /api route will return 503", app.state.auth.configuration_error)
+else:
+    logger.info("SSO auth mode=%s required_role=%s", app.state.auth.config.mode, app.state.auth.config.required_role)
+app.include_router(auth_router)
+install_auth_guard(app)
 RUNS = RunManager(
     runner_factory=lambda **kwargs: PyRITRunner(
         threat_models=[m.strip() for m in settings.red_team_threat_models.split(",") if m.strip()],
@@ -281,6 +289,12 @@ RUNS = RunManager(
     ),
     save_report=lambda report, filename: _save_report(report, filename=filename),
 )
+
+
+@app.get("/healthz")
+async def healthz() -> dict[str, str]:
+    """Unauthenticated liveness probe; /api/health is behind SSO."""
+    return {"status": "ok"}
 
 
 @app.get("/api/health")

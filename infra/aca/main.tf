@@ -250,6 +250,32 @@ resource "azurerm_container_app" "main" {
         name  = "PYRIT_DATA_CONTAINER_NAME"
         value = var.pyrit_data_container_name
       }
+
+      # UI sign-in (Keycloak public client, PKCE). Deployed apps always use oidc; mock is local-only.
+      env {
+        name  = "AUTH_MODE"
+        value = "oidc"
+      }
+
+      env {
+        name  = "OIDC_DISCOVERY_URL"
+        value = var.oidc_discovery_url
+      }
+
+      env {
+        name  = "OIDC_CLIENT_ID"
+        value = var.oidc_client_id
+      }
+
+      env {
+        name  = "OIDC_REQUIRED_ROLE"
+        value = var.oidc_required_role
+      }
+
+      env {
+        name  = "AUTH_SESSION_CONTAINER_NAME"
+        value = var.auth_session_container_name
+      }
     }
 
     container {

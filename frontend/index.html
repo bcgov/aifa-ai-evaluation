@@ -13,7 +13,7 @@
 <body>
 <div class="shell">
 
-  <aside class="sidebar">
+  <aside class="sidebar locked">
     <div class="brand"><span class="logo">R</span><span class="nav-text">RTaaS</span></div>
     <div class="nav-sec">PyRIT</div>
     <a href="#/new" class="nav-item" data-view="new" data-short="N">
@@ -42,12 +42,48 @@
     <a href="classic.html" class="nav-item" data-short="C">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/></svg>
       <span class="nav-text">Classic view</span></a>
+    <div id="auth-box" class="auth-box" hidden>
+      <span id="auth-user" class="auth-user nav-text"></span>
+      <button type="button" id="auth-signout" class="nav-item auth-btn" data-short="S" aria-label="Sign out">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+        <span class="nav-text">Sign out</span></button>
+    </div>
   </aside>
 
   <main class="main">
 
+    <!-- ============ SIGN IN (auth gate) ============ -->
+    <section id="view-signin" class="view wrap" hidden>
+      <header class="top">
+        <div>
+          <h1>Sign in to RTaaS</h1>
+          <p class="sub">Red-team testing for AI applications. Access is limited to approved users.</p>
+        </div>
+      </header>
+      <section class="card c auth-card">
+        <p class="nomargin">Sign in with your BC Gov account to start runs and view results.</p>
+        <p id="auth-error" class="note warn-note" role="alert" hidden></p>
+        <button type="button" id="auth-signin" class="add-btn auth-action">Sign in with BCGov</button>
+      </section>
+    </section>
+
+    <!-- ============ ACCESS REQUIRED (auth gate) ============ -->
+    <section id="view-denied" class="view wrap" hidden>
+      <header class="top">
+        <div>
+          <h1>Access required</h1>
+          <p class="sub">You are signed in, but this account cannot use RTaaS yet.</p>
+        </div>
+      </header>
+      <section class="card c auth-card">
+        <p class="nomargin">Signed in as <strong id="denied-user"></strong>. RTaaS needs the <span id="denied-role" class="mono"></span> role.</p>
+        <p class="note">Ask the RTaaS team to grant the role, then sign out and sign in again.</p>
+        <button type="button" id="denied-signout" class="btn-secondary auth-action">Sign out</button>
+      </section>
+    </section>
+
     <!-- ============ NEW RUN ============ -->
-    <section id="view-new" class="view wrap">
+    <section id="view-new" class="view wrap" hidden>
       <header class="top">
         <div>
           <h1>New Run</h1>
