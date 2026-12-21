@@ -21,7 +21,7 @@ on:
 permissions:
   # Azure login with OIDC requires id-token: write.
   # Repository checkout and Terraform source access require contents: read.
-  # GHCR image pulls and registry access require packages: write.
+  # The builds job pushes images to GHCR, which requires packages: write.
   contents: read
   id-token: write
   packages: write
@@ -65,10 +65,11 @@ jobs:
     needs: [builds, branch-slug]
     if: always() && (needs.builds.result == 'success' || needs.builds.result == 'skipped')
     permissions:
-      # This deployment authenticates to Azure with OIDC and consumes GHCR images.
+      # This deployment authenticates to Azure with OIDC. It passes no GHCR credentials: the
+      # images are public and Container Apps pulls them anonymously. GITHUB_TOKEN must never be
+      # handed to Container Apps: it is revoked when the job ends, and every later pull then fails.
       contents: read
       id-token: write
-      packages: write
     environment: dev
     runs-on: ubuntu-latest
     env:
@@ -95,9 +96,6 @@ jobs:
       TF_VAR_frontend_image_name: aifa-ai-evaluation-frontend
       TF_VAR_promptfoo_image_name: aifa-ai-evaluation-promptfoo
       TF_VAR_image_tag: run-${{ github.run_id }}
-      TF_VAR_registry_server: ghcr.io
-      TF_VAR_registry_username: ${{ github.actor }}
-      TF_VAR_registry_password: ${{ secrets.GITHUB_TOKEN }}
       TF_VAR_container_app_name: ${{ vars.ACA_CONTAINER_APP_NAME || 'ca-aifa-ai-evaluation-dev' }}
       TF_VAR_app_env: ${{ vars.APP_ENV || 'dev' }}
       TF_VAR_backend_api_url: ${{ vars.BACKEND_API_URL || secrets.BACKEND_API_URL || 'http://localhost:8000' }}
@@ -246,9 +244,6 @@ jobs:
             -var="frontend_image_name=aifa-ai-evaluation-frontend" \
             -var="promptfoo_image_name=aifa-ai-evaluation-promptfoo" \
             -var="image_tag=run-${{ github.run_id }}" \
-            -var="registry_server=ghcr.io" \
-            -var="registry_username=${{ github.actor }}" \
-            -var="registry_password=${{ secrets.GITHUB_TOKEN }}" \
             -var="container_app_name=${{ vars.ACA_CONTAINER_APP_NAME || 'ca-aifa-ai-evaluation-dev' }}" \
             -var="app_env=${{ vars.APP_ENV || 'dev' }}" \
             -var="backend_api_url=${{ vars.BACKEND_API_URL || secrets.BACKEND_API_URL || 'http://localhost:8000' }}" \
@@ -285,9 +280,6 @@ jobs:
             -var="frontend_image_name=aifa-ai-evaluation-frontend" \
             -var="promptfoo_image_name=aifa-ai-evaluation-promptfoo" \
             -var="image_tag=run-${{ github.run_id }}" \
-            -var="registry_server=ghcr.io" \
-            -var="registry_username=${{ github.actor }}" \
-            -var="registry_password=${{ secrets.GITHUB_TOKEN }}" \
             -var="container_app_name=${{ vars.ACA_CONTAINER_APP_NAME || 'ca-aifa-ai-evaluation-dev' }}" \
             -var="app_env=${{ vars.APP_ENV || 'dev' }}" \
             -var="backend_api_url=${{ vars.BACKEND_API_URL || secrets.BACKEND_API_URL || 'http://localhost:8000' }}" \

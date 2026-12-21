@@ -71,6 +71,10 @@ locals {
   pyrit_image     = var.image_registry != "" ? "${var.image_registry}/${var.pyrit_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.pyrit_image_name}:${var.image_tag}"
   frontend_image  = var.image_registry != "" ? "${var.image_registry}/${var.frontend_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.frontend_image_name}:${var.image_tag}"
   promptfoo_image = var.image_registry != "" ? "${var.image_registry}/${var.promptfoo_image_name}:${var.image_tag}" : "${azurerm_container_registry.main[0].login_server}/${var.promptfoo_image_name}:${var.image_tag}"
+
+  # Public images (the GHCR packages) are pulled anonymously: no registry block, nothing to expire.
+  # Credentials are only configured for ACR or an external registry given a long-lived password.
+  registry_credentials_enabled = var.container_registry_enabled || var.registry_password != ""
 }
 
 resource "azurerm_container_app" "main" {
@@ -89,7 +93,7 @@ resource "azurerm_container_app" "main" {
   }
 
   dynamic "secret" {
-    for_each = (var.registry_password != "" || var.container_registry_enabled) ? [1] : []
+    for_each = local.registry_credentials_enabled ? [1] : []
     content {
       name  = "registry-password"
       value = var.registry_password != "" ? var.registry_password : azurerm_container_registry.main[0].admin_password
@@ -112,10 +116,13 @@ resource "azurerm_container_app" "main" {
     }
   }
 
-  registry {
-    server               = var.registry_server != "" ? var.registry_server : azurerm_container_registry.main[0].login_server
-    username             = var.registry_username != "" ? var.registry_username : azurerm_container_registry.main[0].admin_username
-    password_secret_name = "registry-password"
+  dynamic "registry" {
+    for_each = local.registry_credentials_enabled ? [1] : []
+    content {
+      server               = var.registry_server != "" ? var.registry_server : azurerm_container_registry.main[0].login_server
+      username             = var.registry_username != "" ? var.registry_username : azurerm_container_registry.main[0].admin_username
+      password_secret_name = "registry-password"
+    }
   }
 
   template {

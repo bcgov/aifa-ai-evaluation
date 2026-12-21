@@ -101,7 +101,7 @@ variable "registry_username" {
 }
 
 variable "registry_password" {
-  description = "Password/token used to authenticate to the external registry."
+  description = "Long-lived password/token for a private external registry; leave empty for public images. Container Apps reuses it for every later pull (restarts, scale-out), so never pass the workflow's GITHUB_TOKEN, which is revoked when the job ends."
   type        = string
   default     = ""
   sensitive   = true
