@@ -730,8 +730,21 @@ async def promptfoo_dev_proxy(path: str, request: Request) -> Response:
     return Response(content=upstream.content, status_code=upstream.status_code, headers=passthrough)
 
 
+class RevalidatedStaticFiles(StaticFiles):
+    """Serve the UI with Cache-Control: no-cache.
+
+    Without it, browsers guess a freshness lifetime from Last-Modified and can keep running old
+    CSS/JS for days after an update. no-cache still allows cheap ETag revalidation (304).
+    """
+
+    async def get_response(self, path: str, scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
+
 if FRONTEND_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+    app.mount("/", RevalidatedStaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 
 
 def main() -> None:
