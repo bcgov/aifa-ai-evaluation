@@ -1,6 +1,15 @@
 # Frontend
 
-Static single-page UI (plain HTML, CSS and ES modules, no build step) for both evaluation products. Pages: **New Run**, **Live Run**, **Export** (PyRIT) and **Run tests**, **Results** (Promptfoo). `classic.html` is the older single-page PyRIT view.
+Static single-page UI (plain HTML, CSS and ES modules, no build step) for both evaluation products. Pages: **New Run**, **Live Run**, **Results**, **Export** (PyRIT) and **Run tests**, **Results** (Promptfoo). `classic.html` is the older single-page PyRIT view and keeps its own dark theme.
+
+The UI follows the BC Government look and feel used by the tenant onboarding portal (`bcgov/ai-hub-tracking`):
+- the BC Gov header (logo, app title, signed-in user and **Sign out**)
+- a row of navy pill buttons for navigation, with engine status and **Classic view** on the right
+- BC Sans throughout, and colours from the BC design tokens
+- gold primary buttons and white rounded cards
+- the standard BC Gov footer
+
+The font, tokens, logo and header/footer CSS are copied into [vendor/bcgov/](vendor/bcgov) with their licences (see [vendor/bcgov/README.md](vendor/bcgov/README.md)), so there is no CDN dependency.
 
 Users must sign in with Keycloak before any page loads data. The UI follows the tenant onboarding portal's pattern: it only calls `/api/auth/config`, `/api/session`, `/api/auth/login` and `/api/auth/logout`, holds no tokens, and shows a **Sign in** or **Access required** screen until the backend confirms a session with the required role. See [../README.md](../README.md#sign-in-keycloak-sso).
 
@@ -56,6 +65,10 @@ In Azure all three containers share one network namespace, so the defaults apply
 ## Layout
 
 - `index.html`, `css/`, `js/`: pages and one module per page (`new-run.js`, `live-run.js`, `export.js`, `pf-commands.js`, `pf-run.js`, `pf-results.js`); `app.js` is the hash router (`#/new`, `#/live/<id>`, `#/pf-commands`, `#/pf-run/<job>`, `#/pf-results/<name>`) and shows the sign-in / access-required gates
+- `css/base.css`: BC Gov colours, BC Sans, the header/toolbar/page/footer shell and shared controls; the other `css/` files style one page each and use its CSS variables
+- `vendor/bcgov/`: BC Sans fonts, `@bcgov/design-tokens` variables, the BC Gov logo and the design system's header/footer CSS
 - `auth.js`: session state (`initAuth`, `refreshSession` every 2 minutes, `login`, `logout`); `classic-gate.js` applies the same gate to `classic.html`
 - `api.js`, `promptfoo-api.js`: the only places that call the backends; a 401/403 makes `auth.js` re-check `/api/session`
 - `config.js.template`: rendered to `config.js` at container start
+
+The Dockerfile copies `index.html`, `classic.html`, `css/`, `js/` and `vendor/`; add new top-level folders there too.

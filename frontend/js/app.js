@@ -24,7 +24,7 @@ function currentGate() {
 function route() {
   const gate = currentGate();
   GATES.forEach((g) => { $('view-' + g).hidden = g !== gate; });
-  document.querySelector('.sidebar').classList.toggle('locked', gate !== null);
+  $('app-toolbar').hidden = gate !== null;
   if (gate) {
     VIEWS.forEach((v) => { $('view-' + v).hidden = true; });
     stopPolling();
@@ -35,8 +35,14 @@ function route() {
   const [, raw, id] = location.hash.split('/');
   const view = VIEWS.includes(raw) ? raw : 'new';
   const param = id ? decodeURIComponent(id) : null;
+  const navView = view === 'pf-run' ? 'pf-commands' : view;
   VIEWS.forEach((v) => { document.getElementById('view-' + v).hidden = v !== view; });
-  document.querySelectorAll('.nav-item').forEach((a) => a.classList.toggle('active', a.dataset.view === (view === 'pf-run' ? 'pf-commands' : view)));
+  document.querySelectorAll('.app-nav__button').forEach((a) => {
+    const active = a.dataset.view === navView;
+    a.classList.toggle('app-nav__button--active', active);
+    if (active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   if (view === 'live') showRun(param); else stopPolling();
   if (view === 'pf-run') showPfRun(param); else stopPfRun();
   if (view === 'pyrit-results') showPyritResults(param);
@@ -85,6 +91,7 @@ function renderAuth() {
   const { user, requiredRole, error, isAuthenticated } = getAuthState();
   const who = user ? user.name || user.email || user.preferred_username : '';
   $('auth-box').hidden = !isAuthenticated;
+  $('auth-signin-box').hidden = isAuthenticated;
   $('auth-user').textContent = who;
   $('auth-user').title = user && user.email ? user.email : '';
   $('auth-error').hidden = !error;
@@ -105,7 +112,14 @@ function onAuthChange() {
   route();
 }
 
+// The skip link targets #main-content, which the hash router would otherwise treat as a route.
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  $('main-content').focus();
+});
+$('footer-year').textContent = String(new Date().getFullYear());
 $('auth-signin').addEventListener('click', login);
+$('auth-signin-header').addEventListener('click', login);
 $('auth-signout').addEventListener('click', logout);
 $('denied-signout').addEventListener('click', logout);
 await initAuth();

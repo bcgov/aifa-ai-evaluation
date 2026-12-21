@@ -6,7 +6,7 @@ Red-team and quality evaluation for the **AI Form Assist (AIFA)** water-licence 
 |---|---|---|
 | **PyRIT** (`aifa_pyrit/`) | Adversarial attacks (jailbreaks, prompt injection, multi-turn) with scoring; CLI + FastAPI | [aifa_pyrit/README.md](aifa_pyrit/README.md) |
 | **Promptfoo** (`promptfoo/`) | Quality eval of curated test cases, graded by a judge model | [promptfoo/README.md](promptfoo/README.md) |
-| **Frontend** (`frontend/`) | Browser UI for both (static files behind nginx) | [frontend/README.md](frontend/README.md) |
+| **Frontend** (`frontend/`) | Browser UI for both, in the BC Government look and feel (static files behind nginx) | [frontend/README.md](frontend/README.md) |
 | **Infra** (`infra/aca/`, `.github/workflows/`) | Terraform + GitHub Actions release to Azure Container Apps | [infra/README.md](infra/README.md) |
 
 ```mermaid
