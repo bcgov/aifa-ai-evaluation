@@ -1,0 +1,33 @@
+/* BC Sans from @bcgov/bc-sans 2.1.0 (woff2 only). See README.md in this folder. */
+
+@font-face {
+  font-family: "BC Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/BCSans-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "BC Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/BCSans-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "BC Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/BCSans-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "BC Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/BCSans-BoldItalic.woff2") format("woff2");
+}
