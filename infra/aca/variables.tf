@@ -143,6 +143,43 @@ variable "backend_client_id" {
   }
 }
 
+variable "oidc_discovery_url" {
+  description = "Keycloak realm discovery URL used for UI sign-in, e.g. https://<host>/auth/realms/<realm>/.well-known/openid-configuration."
+  type        = string
+
+  validation {
+    condition     = strcontains(var.oidc_discovery_url, "/realms/")
+    error_message = "oidc_discovery_url must be a Keycloak realm discovery URL (set the OIDC_DISCOVERY_URL GitHub variable)."
+  }
+}
+
+variable "oidc_client_id" {
+  description = "Keycloak public client ID used for UI sign-in (PKCE, no client secret)."
+  type        = string
+
+  validation {
+    condition     = length(trimspace(var.oidc_client_id)) > 0
+    error_message = "oidc_client_id must be provided (set the OIDC_CLIENT_ID GitHub variable)."
+  }
+}
+
+variable "oidc_required_role" {
+  description = "Keycloak role a user needs to use the app."
+  type        = string
+  default     = "rtaas-user"
+
+  validation {
+    condition     = length(trimspace(var.oidc_required_role)) > 0
+    error_message = "oidc_required_role must not be empty."
+  }
+}
+
+variable "auth_session_container_name" {
+  description = "Blob container (on the azure_storage_connection_string account) that holds SSO sessions shared across replicas."
+  type        = string
+  default     = "auth-sessions"
+}
+
 variable "audit_llm_api_key" {
   description = "Azure OpenAI API key."
   type        = string

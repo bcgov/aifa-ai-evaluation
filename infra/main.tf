@@ -56,7 +56,7 @@ resource "azurerm_linux_web_app" "main" {
   site_config {
     always_on                 = true
     ftps_state                = "FtpsOnly"
-    health_check_path         = "/api/health"
+    health_check_path         = "/healthz"
     http2_enabled             = true
     minimum_tls_version       = "1.2"
     container_registry_use_managed_identity = false

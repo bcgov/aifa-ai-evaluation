@@ -1,58 +1,141 @@
+/* BC Government look and feel, following the BC Design System as used on ai-common-service.gov.bc.ca.
+   Values come from design-tokens.css or were measured on that site; page components keep their own files. */
+
 :root{
-  --bg:#faf8f2; --panel:#fff; --panel-2:#f1ecde; --line:#e6dfcc; --line-soft:#efe9da;
-  --ink:#1c2231; --body:#454c5f; --mute:#6b7387; --faint:#a5acbc;
-  --accent:#3857d1; --accent-soft:#e8ecfb; --navy:#1f3050;
-  --ok:#1f8f6e; --ok-soft:#e2f2ea; --warn:#b4800f; --warn-soft:#fbf1d9; --danger:#c0392b; --danger-soft:#fbe7e1;
+  --bg:#fff; --panel:#fff; --panel-2:var(--theme-gray-20); --line:var(--surface-color-border-default); --line-soft:var(--theme-gray-30);
+  --ink:var(--typography-color-primary); --body:var(--typography-color-primary); --mute:var(--typography-color-secondary); --faint:var(--typography-color-disabled);
+  --accent:var(--theme-primary-blue); --accent-soft:var(--theme-blue-20); --navy:var(--theme-primary-blue); --gold:var(--theme-gold-100);
+  --link:var(--typography-color-link); --hover:var(--surface-color-background-light-gray); --input-line:var(--surface-color-border-medium);
+  --focus:var(--surface-color-border-active);
+  /* Status colours: BC tokens where they meet 4.5:1 contrast on the light fills, darker shades where they don't. */
+  --ok:#2e7d32; --ok-soft:#dcfce7; --warn:#8a5d00; --warn-soft:#fff7d6; --danger:#b91c1c; --danger-soft:#fee2e2;
+  --font:"BC Sans","Noto Sans",Verdana,Arial,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--body);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-h1,h2{font-family:Georgia,serif;color:var(--ink);letter-spacing:-.01em;margin:0}
-h1{font-size:23px}
+html{overflow-x:hidden}
+body{margin:0;min-width:320px;background:var(--bg);color:var(--body);font:16px/1.688 var(--font);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+button,input,select,textarea{font:inherit}
+h1,h2,h3{font-family:var(--font);font-weight:700;color:var(--ink);margin:0;line-height:1.3}
+h1{font-size:2rem;line-height:2.25rem;color:var(--navy)}
+h2{font-size:1.5rem}
+h3{font-size:1.125rem}
 [hidden]{display:none !important}
-a{color:var(--accent);text-decoration:none}
+a{color:var(--link);text-decoration:underline}
+a:hover{text-decoration:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
-/* layout */
-.shell{display:flex;min-height:100vh}
-.sidebar{width:240px;flex:0 0 240px;background:var(--panel-2);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
-.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font-weight:800;color:var(--ink);font-size:15px}
-.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
-.nav-sec{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;padding:12px 10px 6px}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-weight:600;font-size:13px;color:var(--mute)}
-.nav-item:hover{background:var(--panel);color:var(--ink)}
-.nav-item.active{background:var(--accent-soft);color:var(--accent)}
-.main{flex:1;min-width:0;padding:clamp(12px,1.8vw,24px)}
-.wrap{max-width:920px}
-.wrap-wide{max-width:1200px}
-.view{display:flex;flex-direction:column;gap:14px}
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
-.sub{margin:2px 0 0;color:var(--mute);font-size:13px}
-@media (max-width:1100px){
-  .sidebar{width:68px;flex-basis:68px;padding:20px 8px}
-  .nav-text,.nav-sec{display:none}
-  .brand{justify-content:center}
-  .nav-item{justify-content:center}
-  .nav-item::before{content:attr(data-short);font-weight:800}
-}
+.skip-link{position:absolute;top:-100%;left:16px;z-index:10000;padding:8px 16px;background:#fff;color:var(--link);border:2px solid var(--focus)}
+.skip-link:focus{top:8px}
 
-/* cards + form controls */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(28,34,49,.04)}
-.label{display:block;font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
-.drop{appearance:none;width:100%;background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:10px;font:600 13.5px inherit;font-family:inherit;padding:9px 34px 9px 12px;cursor:pointer;
-  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23777f93' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
-.drop:focus,.text-in:focus{outline:none;border-color:var(--accent)}
-.text-in{width:100%;background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:13px/1.5 inherit;font-family:inherit;resize:vertical}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
-.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+/* ---- shell: header, main navigation, page, footer ---- */
+.app-layout{display:flex;flex-direction:column;min-height:100vh}
+.layout-container{width:100%;max-width:1232px;margin:0 auto;padding:0 16px}
+
+.app-header{background:#fff;border-bottom:1px solid var(--line);padding:8px 0}
+.app-header__container{display:flex;align-items:center;gap:16px;min-height:68px}
+.app-header__logo{display:block;flex:none;margin-left:-16px}
+.app-header__logo img{display:block;width:175px;height:68px}
+.app-header__line{flex:none;width:1px;height:40px;background:var(--line)}
+.app-header__title{flex:1;min-width:0;font-size:1.5rem;font-weight:700;line-height:2.25rem;color:var(--ink)}
+.app-session{display:flex;align-items:center;gap:16px;flex:none}
+.app-session__user{max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.app-nav-bar{background:#fff;border-bottom:1px solid var(--line)}
+.app-nav-bar__inner{display:flex;align-items:center;flex-wrap:wrap;column-gap:24px;min-height:48px}
+.app-nav{display:flex;align-items:stretch;min-width:0;overflow-x:auto}
+/* Baseline alignment keeps each small group label level with its tab text. */
+.app-nav__group{display:flex;align-items:baseline;flex:none}
+.app-nav__group+.app-nav__group::before{content:"";align-self:center;width:1px;height:24px;margin-right:16px;background:var(--line)}
+.app-nav__group+.app-nav__group{margin-left:8px}
+.app-nav__label{padding-right:4px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.app-nav__button{display:flex;align-items:center;height:48px;padding:0 16px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.app-nav__button:hover{background:var(--surface-color-menus-hover);color:var(--ink)}
+.app-nav__button:focus-visible{outline-offset:-2px}
+.app-nav__button--active,.app-nav__button--active:hover{box-shadow:inset 0 -4px 0 var(--navy)}
+.app-nav-bar__meta{display:flex;align-items:center;gap:24px;margin-left:auto;font-size:.875rem}
+.app-nav-bar .engines{display:flex;flex-direction:row;align-items:center;gap:16px;padding:0;border:0;font-size:.875rem;font-weight:400;color:var(--mute)}
+.app-nav-bar .engine{display:flex;align-items:center;gap:6px;white-space:nowrap}
+
+.app-content{flex:1;display:flex;flex-direction:column}
+.page{padding-bottom:48px}
+.page:focus{outline:none}
+.app-footer-wrapper{flex-shrink:0;width:100%;margin-top:48px}
+
+.view{display:flex;flex-direction:column;gap:24px}
+.wrap-wide{width:100%}
+
+/* Page header: a full-width light-grey band, like the hero on ai-common-service.gov.bc.ca */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:32px 0;
+  background:var(--surface-color-background-light-gray);box-shadow:0 0 0 100vmax var(--surface-color-background-light-gray);clip-path:inset(0 -100vmax)}
+.top--hero{padding:48px 0}
+.top h1{overflow-wrap:anywhere}
+.top--hero>div{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.sub{margin:16px 0 0;max-width:800px;color:var(--mute);line-height:1.913}
+.top--hero .sub{margin:0}
+
+/* Content section with the short gold rule above its heading */
+.content-section::before{content:"";display:block;width:36px;height:3px;background:var(--gold)}
+.content-section>h2{margin:24px 0 8px}
+.icon-list{display:flex;flex-direction:column;gap:24px;margin:24px 0 0;padding:0;list-style:none}
+.icon-list li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:start}
+.icon-list p{margin:0}
+.icon-list__icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;background:var(--navy);color:#fff;font-weight:700}
+
+/* Callout: light-blue box with a blue left rule */
+.callout{padding:24px;background:var(--theme-blue-10);border-left:4px solid var(--link)}
+.callout>h2{font-size:1.125rem;color:var(--navy);margin:0 0 8px}
+.callout>p{margin:0 0 16px}
+.callout>:last-child{margin-bottom:0}
+.callout--error{padding:12px 16px;background:var(--support-surface-color-danger);border-left-color:var(--support-border-color-danger);color:var(--ink)}
+
+/* ---- cards + form controls ---- */
+.card{background:#fff;border:1px solid var(--line);border-radius:4px}
+.label{display:block;font-size:.875rem;font-weight:400;color:var(--ink);margin-bottom:4px}
+.drop{appearance:none;width:100%;min-height:40px;background:#fff;border:1px solid var(--input-line);color:var(--ink);border-radius:4px;font-size:1rem;padding:6px 36px 6px 12px;cursor:pointer;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232D2D2D' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.text-in{width:100%;min-height:40px;background:#fff;border:1px solid var(--input-line);color:var(--ink);border-radius:4px;padding:6px 12px;font-size:1rem;line-height:1.5;resize:vertical}
+.drop:hover,.text-in:hover{border-color:var(--surface-color-border-dark)}
+.drop:focus,.text-in:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.mono{font-family:ui-monospace,"Cascadia Code",Menlo,Consolas,monospace}
+.note{font-size:.875rem;color:var(--mute);margin:8px 0 0}
 .nomargin{margin:0}
-.strong{font-size:13px;font-weight:700;color:var(--ink)}
-.mt{margin-top:10px}
-.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.row-gap{display:flex;gap:8px}
+.strong{font-weight:700;color:var(--ink)}
+.mt{margin-top:12px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row-gap{display:flex;gap:8px;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
-.tag{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700}
+.tag{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:700;line-height:1.5;background:var(--accent-soft);color:var(--navy)}
+.tag:empty{display:none}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}
 .tag.bad{background:var(--danger-soft);color:var(--danger)}
-.btn-secondary,.btn-danger{padding:9px 16px;border-radius:9px;font:700 13px inherit;font-family:inherit;cursor:pointer}
-.btn-secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-.btn-danger{background:var(--danger-soft);color:var(--danger);border:1px solid #f0c4ba}
-button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Buttons (BC Design System): primary navy, secondary outlined, danger red; 4px corners, 40px tall */
+.add-btn,.btn-secondary,.btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:4px;border:1px solid transparent;font-size:1rem;font-weight:400;cursor:pointer;text-decoration:none;white-space:nowrap}
+.add-btn{background:var(--surface-color-primary-button-default);color:#fff}
+.add-btn:hover{background:var(--surface-color-primary-button-hover);color:#fff}
+.btn-secondary{background:#fff;border-color:var(--surface-color-border-dark);color:var(--ink)}
+.btn-secondary:hover{background:var(--surface-color-secondary-button-hover);color:var(--ink)}
+.btn-danger{background:var(--surface-color-primary-danger-button-default);color:#fff}
+.btn-danger:hover{background:var(--surface-color-primary-danger-button-hover);color:#fff}
+.add-btn:disabled,.btn-secondary:disabled,.btn-danger:disabled{background:var(--surface-color-primary-button-disabled);border-color:transparent;color:var(--typography-color-disabled);cursor:not-allowed}
+
+/* ---- responsive ---- */
+@media (max-width:960px){
+  .app-header__container{flex-wrap:wrap;row-gap:8px}
+  .app-header__logo img{width:129px;height:50px}
+  .app-header__title{font-size:1.25rem;line-height:1.75rem}
+  .app-nav-bar__meta{width:100%;margin-left:0;padding:8px 0;border-top:1px solid var(--line-soft)}
+}
+@media (max-width:640px){
+  .app-header__line{display:none}
+  .app-header__logo img{width:103px;height:40px}
+  .app-session{margin-left:auto;gap:8px}
+  .app-session__user{max-width:14ch}
+  .app-header__title{order:3;flex-basis:100%;font-size:1.125rem}
+  .app-nav__button{padding:0 12px}
+  .top{padding:24px 0}
+  .top--hero{padding:32px 0}
+  h1{font-size:1.75rem;line-height:2rem}
+  .app-footer-wrapper{margin-top:32px}
+}

@@ -15,6 +15,9 @@ services:
     environment:
       - PORT=8000
       - PROMPTFOO_RUN_TOKEN=${PROMPTFOO_RUN_TOKEN:-}
+      # SSO: mock sign-in by default. For Keycloak, export AUTH_MODE=oidc and put
+      # OIDC_DISCOVERY_URL / OIDC_CLIENT_ID in aifa_pyrit/.env.
+      - AUTH_MODE=${AUTH_MODE:-mock}
     ports:
       - "8011:8000" # optional direct access for CLI/debugging
     volumes:

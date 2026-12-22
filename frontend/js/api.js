@@ -1,5 +1,15 @@
 // All backend calls live here. No data in this file.
+import { recheckSession } from './auth.js';
+
 const API_BASE = '/api';
+
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
 
 export async function send(path, options = {}) {
   const res = await fetch(API_BASE + path, {
@@ -10,7 +20,8 @@ export async function send(path, options = {}) {
   if (!res.ok) {
     let detail = '';
     try { detail = (await res.json()).detail; } catch { /* non-JSON error body */ }
-    throw new Error(typeof detail === 'string' && detail ? detail : path + ' failed (' + res.status + ')');
+    if (res.status === 401 || res.status === 403) void recheckSession();
+    throw new ApiError(res.status, typeof detail === 'string' && detail ? detail : path + ' failed (' + res.status + ')');
   }
   return res;
 }

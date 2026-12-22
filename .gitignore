@@ -178,4 +178,5 @@ tests/*
 !/tests/
 !/tests/test_datasets.py
 !/tests/test_run_reports.py
+!/tests/test_auth.py
 results-promptfoo/*

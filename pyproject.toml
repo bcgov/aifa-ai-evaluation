@@ -22,6 +22,7 @@ dependencies = [
     "gunicorn>=22.0.0",
     "azure-identity>=1.14.0",
     "azure-storage-blob>=12.17.0",
+    "pyjwt[crypto]>=2.8.0",
 ]
 
 [project.optional-dependencies]

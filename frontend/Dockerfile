@@ -8,6 +8,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf
 COPY index.html classic.html config.js.template /usr/share/nginx/html/
 COPY css/ /usr/share/nginx/html/css/
 COPY js/ /usr/share/nginx/html/js/
+COPY vendor/ /usr/share/nginx/html/vendor/
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --chmod=755 05-aifa-defaults.envsh /docker-entrypoint.d/05-aifa-defaults.envsh
 

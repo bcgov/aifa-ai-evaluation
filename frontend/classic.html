@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NR AI Red Team Browser</title>
+    <!-- SSO gate: keep the page hidden until classic-gate.js confirms a session with access. -->
+    <style>html.auth-pending body { visibility: hidden; }</style>
+    <script>document.documentElement.classList.add('auth-pending');</script>
+    <script type="module" src="js/classic-gate.js"></script>
     <style>
       :root {
         --bg: #0f172a;

@@ -19,6 +19,8 @@ Legend: **Req** = required for the container to do useful work · **Secret** = s
 
 Set in the image (do not override): `NGINX_ENVSUBST_FILTER`, `NGINX_ENTRYPOINT_LOCAL_RESOLVERS`.
 
+Sign-in needs no frontend variables: nginx asks PyRIT's `/api/auth/verify` before proxying `/api/promptfoo/*`, and the UI reads its auth settings from `/api/auth/config`.
+
 ## pyrit (FastAPI, port 8000)
 
 | Variable | Req | Default | Secret | TF | Purpose |
@@ -26,7 +28,7 @@ Set in the image (do not override): `NGINX_ENVSUBST_FILTER`, `NGINX_ENTRYPOINT_L
 | `PORT` | no | `8000` | | ✓ | Uvicorn port; must match `PYRIT_UPSTREAM` |
 | `BACKEND_API_URL` | **yes** | `http://localhost:8000` | | ✓ | AIFA system under test (WebSocket/HTTP base URL) |
 | `BACKEND_API_TIMEOUT` | no | `30` | | ✓ | Seconds per target call |
-| `BACKEND_CLIENT_ID` | no | built-in test GUID | | | `client_id` sent to AIFA |
+| `BACKEND_CLIENT_ID` | no | built-in test GUID (local fallback) | ✓ | ✓ | `client_id` sent to AIFA; injected from the GitHub secret via an ACA secret |
 | `BACKEND_APPLICATION_ID` | no | `234554` | | | `application_id` sent to AIFA |
 | `BACKEND_STEP_NUMBER` | no | `step2-Eligibility` | | | Form step sent to AIFA |
 | `AUDIT_LLM_API_KEY` | **yes**¹ | – | ✓ | ✓ | Scorer/judge model |
@@ -48,6 +50,13 @@ Set in the image (do not override): `NGINX_ENVSUBST_FILTER`, `NGINX_ENTRYPOINT_L
 | `AZURE_STORAGE_CONTAINER_NAME` | no | – | | | Legacy fallback for `PYRIT_RESULTS_CONTAINER_NAME` |
 | `AZURE_TESTCASES_CONTAINER_NAME` | no | – | | | Legacy fallback for `PYRIT_DATA_CONTAINER_NAME` |
 | `PROMPTFOO_RUN_TOKEN` | no | empty | ✓ | | Only for the legacy `/api/run-promptfoo` endpoint |
+| `AUTH_MODE` | no | `oidc` | | ✓ (always `oidc`) | UI/API sign-in: `oidc` (Keycloak) or `mock` (local development only) |
+| `OIDC_DISCOVERY_URL` | **yes** | – | | ✓ | Keycloak realm discovery URL; if missing, every `/api/*` route returns 503 |
+| `OIDC_CLIENT_ID` | **yes** | – | | ✓ | Keycloak public client ID (PKCE, no client secret) |
+| `OIDC_AUDIENCE` | no | `OIDC_CLIENT_ID` | | | Expected `aud` claim of Keycloak access tokens |
+| `OIDC_REQUIRED_ROLE` | no | `rtaas-user` | | ✓ | Role needed to use the app (realm, client or `client_roles` claim) |
+| `OIDC_SCOPE` | no | `openid email profile` | | | |
+| `AUTH_SESSION_CONTAINER_NAME` | no | `auth-sessions` | | ✓ | Blob container for SSO sessions, on the `AZURE_STORAGE_*` account; without storage, sessions are in memory and not shared between replicas |
 | `LOG_LEVEL` | no | `INFO` | | ✓ | |
 | `APP_ENV` | no | – | | ✓ | Informational |
 
@@ -58,6 +67,8 @@ Local development only (leave unset in ACA):
 | `ALL_PROXY` / `HTTPS_PROXY` / `HTTP_PROXY`, `RED_TEAM_PROXY_URL` / `PROXY_URL`, `NO_PROXY`, `USE_AZURE_PROXY` | SOCKS/HTTP tunnel to reach private Azure endpoints from a laptop |
 | `PROMPTFOO_SERVICE_URL` (default `http://127.0.0.1:8001`) | Dev pass-through for `/api/promptfoo/*` when the UI is served by uvicorn instead of nginx |
 | `PROMPTFOO_CONTAINER_RUN_URL` | Legacy `/api/run-promptfoo` only |
+| `AUTH_MOCK_USER_EMAIL` / `AUTH_MOCK_USER_NAME` / `AUTH_MOCK_USER_USERNAME` | Identity of the `AUTH_MODE=mock` dev user |
+| `AUTH_MOCK_USER_ROLES` | Comma-separated mock roles (default: `OIDC_REQUIRED_ROLE`); set another role to see the access-required screen |
 
 Set internally at runtime (do not set): `OPENAI_CHAT_ENDPOINT`, `OPENAI_CHAT_KEY`, `OPENAI_CHAT_MODEL`.
 Present in `config.py` but unused by the containerised flow: `AZURE_SEARCH_*`, `AZURE_AI_PROJECT`, `ENABLE_RED_TEAM`,
@@ -70,7 +81,7 @@ Present in `config.py` but unused by the containerised flow: `AZURE_SEARCH_*`, `
 | `PORT` | no | `8001` | | ✓ | Uvicorn port; must match `PROMPTFOO_UPSTREAM` |
 | `BACKEND_API_URL` | **yes** | `http://localhost:8000` | | ✓ | AIFA system under test (the adapter's `/invoke` forwards here) |
 | `BACKEND_API_TIMEOUT` | no | `30` | | ✓ | |
-| `BACKEND_CLIENT_ID` / `BACKEND_APPLICATION_ID` / `BACKEND_STEP_NUMBER` | no | as in pyrit | | | Values sent to AIFA |
+| `BACKEND_CLIENT_ID` / `BACKEND_APPLICATION_ID` / `BACKEND_STEP_NUMBER` | no | as in pyrit | ✓ for client ID | ✓ for client ID | Values sent to AIFA |
 | `AUDIT_LLMI_KEY` | **yes**¹ | – | ✓ | ✓ | Grader (llm-rubric) model; mapped to promptfoo's `AZURE_API_KEY` |
 | `AUDIT_LLM_ENDPOINT` | **yes**¹ | – | | ✓ | Grader host |
 | `AUDIT_LLM_DEPLOYMENT` | **yes**¹ | `gpt-4` | | ✓ | Grader deployment |

@@ -22,6 +22,9 @@ Environment variables:
     Set to 1 to preserve proxy settings when starting Promptfoo.
   USE_AZURE_PROXY
     Set to true to preserve Proxy env for PyRIT runtime.
+  AUTH_MODE
+    SSO mode for the PyRIT web app. Defaults to mock (local sign-in, no Keycloak);
+    set AUTH_MODE=oidc plus OIDC_DISCOVERY_URL and OIDC_CLIENT_ID to use Keycloak.
 
 Examples:
   export HTTP_PROXY=http://127.0.0.1:8118
@@ -99,6 +102,7 @@ export PROMPTFOO_USE_PRIVATE_PROXY="${PROMPTFOO_USE_PRIVATE_PROXY:-1}"
 export USE_AZURE_PROXY="${USE_AZURE_PROXY:-true}"
 export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}"
 export no_proxy="${NO_PROXY}"
+export AUTH_MODE="${AUTH_MODE:-mock}"
 
 if [[ "$CHECK_ONLY" -eq 1 ]]; then
   echo "Proxy-aware app startup configuration"
@@ -108,6 +112,7 @@ if [[ "$CHECK_ONLY" -eq 1 ]]; then
   echo "PROMPTFOO_USE_PRIVATE_PROXY=${PROMPTFOO_USE_PRIVATE_PROXY}"
   echo "USE_AZURE_PROXY=${USE_AZURE_PROXY}"
   echo "NO_PROXY=${NO_PROXY}"
+  echo "AUTH_MODE=${AUTH_MODE}"
   exit 0
 fi
 
@@ -157,7 +162,7 @@ cleanup() {
 trap cleanup EXIT
 
 if [[ "$PROMPTFOO_ONLY" -eq 0 && "$BACKEND_ONLY" -eq 0 ]]; then
-  wait_for_health "http://127.0.0.1:8011/api/health" "PyRIT web app" || exit 1
+  wait_for_health "http://127.0.0.1:8011/healthz" "PyRIT web app" || exit 1
   wait_for_health "http://127.0.0.1:8001/api/promptfoo/info" "Promptfoo service" || exit 1
   wait_for_health "http://127.0.0.1:8002/health" "Promptfoo grader proxy" || exit 1
   echo "All services are ready."

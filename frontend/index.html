@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RTaaS</title>
+  <title>RTaaS – AI Red-Team Testing</title>
+  <link rel="stylesheet" href="vendor/bcgov/bc-sans.css">
+  <link rel="stylesheet" href="vendor/bcgov/design-tokens.css">
+  <link rel="stylesheet" href="vendor/bcgov/bcds-footer.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/new-run.css">
   <link rel="stylesheet" href="css/live-run.css">
@@ -11,43 +14,95 @@
   <link rel="stylesheet" href="css/promptfoo.css">
 </head>
 <body>
-<div class="shell">
+<div class="app-layout">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <aside class="sidebar">
-    <div class="brand"><span class="logo">R</span><span class="nav-text">RTaaS</span></div>
-    <div class="nav-sec">PyRIT</div>
-    <a href="#/new" class="nav-item" data-view="new" data-short="N">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      <span class="nav-text">New Run</span></a>
-    <a href="#/live" class="nav-item" data-view="live" data-short="L">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      <span class="nav-text">Live Run</span></a>
-    <a href="#/pyrit-results" class="nav-item" data-view="pyrit-results" data-short="R">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
-      <span class="nav-text">PyRIT results</span></a>
-    <a href="#/export" class="nav-item" data-view="export" data-short="E">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-      <span class="nav-text">Export</span></a>
-    <div class="nav-sec">Promptfoo</div>
-    <a href="#/pf-commands" class="nav-item" data-view="pf-commands" data-short="T">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l5 5-5 5M12 17h7"/></svg>
-      <span class="nav-text">Run tests</span></a>
-    <a href="#/pf-results" class="nav-item" data-view="pf-results" data-short="R">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
-      <span class="nav-text">Results</span></a>
-    <div class="engines nav-foot" aria-label="Service status">
-      <span class="engine"><i id="eng-pyrit" class="dot"></i><span class="nav-text">PyRIT</span></span>
-      <span class="engine"><i id="eng-promptfoo" class="dot"></i><span class="nav-text">Promptfoo</span></span>
+  <header class="app-header">
+    <div class="layout-container app-header__container">
+      <a class="app-header__logo" href="#/new" title="Government of British Columbia">
+        <img id="bcgov-logo-header" src="vendor/bcgov/bcgov-logo.svg" alt="Government of British Columbia" width="175" height="68">
+      </a>
+      <span class="app-header__line" aria-hidden="true"></span>
+      <span class="app-header__title">AI Red-Team Testing (RTaaS)</span>
+      <div id="auth-box" class="app-session" hidden>
+        <span id="auth-user" class="app-session__user"></span>
+        <button type="button" id="auth-signout" class="btn-secondary">Sign out</button>
+      </div>
+      <div id="auth-signin-box" class="app-session">
+        <button type="button" id="auth-signin-header" class="btn-secondary">Sign in</button>
+      </div>
     </div>
-    <a href="classic.html" class="nav-item" data-short="C">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/></svg>
-      <span class="nav-text">Classic view</span></a>
-  </aside>
+  </header>
 
-  <main class="main">
+  <nav id="app-toolbar" class="app-nav-bar" aria-label="Main" hidden>
+    <div class="layout-container app-nav-bar__inner">
+      <div class="app-nav">
+        <div class="app-nav__group" role="group" aria-labelledby="nav-label-pyrit">
+          <span id="nav-label-pyrit" class="app-nav__label">PyRIT</span>
+          <a href="#/new" class="app-nav__button" data-view="new">New Run</a>
+          <a href="#/live" class="app-nav__button" data-view="live">Live Run</a>
+          <a href="#/pyrit-results" class="app-nav__button" data-view="pyrit-results">Results</a>
+          <a href="#/export" class="app-nav__button" data-view="export">Export</a>
+        </div>
+        <div class="app-nav__group" role="group" aria-labelledby="nav-label-promptfoo">
+          <span id="nav-label-promptfoo" class="app-nav__label">Promptfoo</span>
+          <a href="#/pf-commands" class="app-nav__button" data-view="pf-commands">Run tests</a>
+          <a href="#/pf-results" class="app-nav__button" data-view="pf-results">Results</a>
+        </div>
+      </div>
+      <div class="app-nav-bar__meta">
+        <div class="engines" role="group" aria-label="Service status">
+          <span class="engine"><i id="eng-pyrit" class="dot"></i>PyRIT</span>
+          <span class="engine"><i id="eng-promptfoo" class="dot"></i>Promptfoo</span>
+        </div>
+        <a href="classic.html">Classic view</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="app-content">
+  <main id="main-content" class="layout-container page" tabindex="-1">
+
+    <!-- ============ SIGN IN (auth gate) ============ -->
+    <section id="view-signin" class="view" hidden>
+      <header class="top top--hero">
+        <div>
+          <h1>Sign in to RTaaS</h1>
+          <p class="sub">Test AI applications with adversarial prompts and quality checks. Access is limited to approved users.</p>
+          <p id="auth-error" class="callout callout--error" role="alert" hidden></p>
+          <button type="button" id="auth-signin" class="add-btn">Sign in with BCGov</button>
+        </div>
+      </header>
+      <section class="content-section">
+        <h2>How it works</h2>
+        <ol class="icon-list">
+          <li><span class="icon-list__icon" aria-hidden="true">1</span>
+            <div><h3>Set up a run</h3><p>Choose a system, test questions and attack type, or pick Promptfoo test cases.</p></div></li>
+          <li><span class="icon-list__icon" aria-hidden="true">2</span>
+            <div><h3>Watch it live</h3><p>Follow each case as it runs and read the transcripts as they complete.</p></div></li>
+          <li><span class="icon-list__icon" aria-hidden="true">3</span>
+            <div><h3>Review and export</h3><p>Review the results and export them as CSV.</p></div></li>
+        </ol>
+      </section>
+    </section>
+
+    <!-- ============ ACCESS REQUIRED (auth gate) ============ -->
+    <section id="view-denied" class="view" hidden>
+      <header class="top">
+        <div>
+          <h1>Access required</h1>
+          <p class="sub">You are signed in, but this account cannot use RTaaS yet.</p>
+        </div>
+      </header>
+      <div class="callout">
+        <h2>Ask for the <span id="denied-role" class="mono"></span> role</h2>
+        <p>Signed in as <strong id="denied-user"></strong>. Ask the RTaaS team to grant the role, then sign out and sign in again.</p>
+        <button type="button" id="denied-signout" class="btn-secondary">Sign out</button>
+      </div>
+    </section>
 
     <!-- ============ NEW RUN ============ -->
-    <section id="view-new" class="view wrap">
+    <section id="view-new" class="view" hidden>
       <header class="top">
         <div>
           <h1>New Run</h1>
@@ -340,6 +395,43 @@
     </section>
 
   </main>
+  </div>
+
+  <div class="app-footer-wrapper">
+    <footer class="bcds-footer">
+      <div class="bcds-footer--acknowledgement">
+        <!-- <div class="bcds-footer--acknowledgement-text">
+          <p>The B.C. Public Service acknowledges the territories of First Nations around B.C. and is grateful to carry out our work on these lands. We acknowledge the rights, interests, priorities, and concerns of all Indigenous Peoples — First Nations, Métis, and Inuit — respecting and acknowledging their distinct cultures, histories, rights, laws, and governments.</p>
+        </div> -->
+      </div>
+      <div class="bcds-footer--container">
+        <div class="bcds-footer--container-content">
+          <div class="bcds-footer--logo-links">
+            <div class="bcds-footer--logo">
+              <img id="bcgov-logo-footer" src="vendor/bcgov/bcgov-logo.svg" alt="Government of British Columbia" width="146" height="56">
+              <p>We can help in over 220 languages and through other accessible options.
+                <a href="https://www2.gov.bc.ca/gov/content?id=6A77C17D0CCB48F897F8598CCC019111">Call, email or text us</a>,
+                or <a href="https://www2.gov.bc.ca/gov/content?id=FBC4210F6BC047A5884198F543C97D53">find a service centre</a></p>
+            </div>
+            <figure class="bcds-footer--links">
+              <figcaption class="bcds-footer--links-title">More Info</figcaption>
+              <ul>
+                <li><a href="https://www2.gov.bc.ca/gov/content/home">Home</a></li>
+                <li><a href="https://www2.gov.bc.ca/gov/content?id=3C4F47288DFB454987435AB5EFEFBB7F">About gov.bc.ca</a></li>
+                <li><a href="https://www2.gov.bc.ca/gov/content?id=79F93E018712422FBC8E674A67A70535">Disclaimer</a></li>
+                <li><a href="https://www2.gov.bc.ca/gov/content?id=9E890E16955E4FF4BF3B0E07B4722932">Privacy</a></li>
+                <li><a href="https://www2.gov.bc.ca/gov/content?id=E08E79740F9C41B9B0C484685CC5E412">Accessibility</a></li>
+                <li><a href="https://www2.gov.bc.ca/gov/content?id=1AAACC9C65754E4D89A118B875E0FBDA">Copyright</a></li>
+                <li><a href="https://www2.gov.bc.ca/gov/content?id=6A77C17D0CCB48F897F8598CCC019111">Contact us</a></li>
+              </ul>
+            </figure>
+          </div>
+          <hr>
+          <p class="bcds-footer--copyright">© <span id="footer-year"></span> Government of British Columbia.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
 </div>
 <script type="module" src="js/app.js"></script>
 </body>
