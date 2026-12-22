@@ -44,5 +44,5 @@ Key variables ([aca/variables.tf](aca/variables.tf)): `resource_group_name`, `en
 ## Notes
 
 - Container sizes: frontend 0.25 vCPU, pyrit 0.5, promptfoo 1.0.
-- Registry options (ACR or GHCR): [../docs/REGISTRY.md](../docs/REGISTRY.md).
+- Registry: the GHCR packages are public, so the Container App pulls them without credentials (no `registry` block). Set `registry_server`, `registry_username` and `registry_password` only for a private registry, and only with a long-lived token. Never use the workflow's `GITHUB_TOKEN`: GitHub revokes it when the job ends, and every later pull (restart, scale-out, node move) then fails with `unauthorized`. `container_registry_enabled = true` provisions an ACR instead.
 - Never put secrets in `.tfvars` files that are committed.
